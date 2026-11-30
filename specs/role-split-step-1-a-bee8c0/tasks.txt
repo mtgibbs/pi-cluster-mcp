@@ -1,0 +1,4 @@
+T1: Add the `Role` union, required `Tool.role`, `parseRoles`, and role-aware `toolsForScope`/`handleToolCall` in src/tools/index.ts, and set `role` on every tool in the 19 src/tools/*.ts modules exactly as docs/design/role-split.md section 2.
+T2: Read and validate MCP_ROLES in src/server.ts (`createServer`) and call `parseRoles` at the top of `main()` in src/index.ts so an unknown role stops startup with a clear error.
+T3: Add src/__tests__/roles.test.ts covering the pinned role table, unset = 50 tools, media read-only list, UNKNOWN_TOOL for restart_deployment under media, bogus failing, and media,household union.
+T4: Document MCP_ROLES in the README.md env table and add a Role column to the CLAUDE.md tool tables.
