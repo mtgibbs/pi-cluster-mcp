@@ -57,7 +57,7 @@ async function main() {
   const names = tools.map((t) => t.name);
   check('registry has exactly the 50 design tools', sorted(names), ALL);
   check('every tool has the role from design section 2', sorted(tools.map((t) => t.name + '=' + String((t as unknown as { role?: string }).role))), sorted(ALL.map((n) => n + '=' + roleOf(n))));
-  check('write tools unchanged', sorted(tools.filter((t) => !t.readOnly).map((t) => t.name)), sorted(WRITES));
+  check('tool names and readOnly flags unchanged: write tools are exactly the pre-change set', sorted(tools.filter((t) => !t.readOnly).map((t) => t.name)), sorted(WRITES));
 
   check('MCP_ROLES unset, full: the 50 tools', await list(undefined, 'full'), ALL);
   check('MCP_ROLES blank, full: the 50 tools', await list(' ', 'full'), ALL);
@@ -80,27 +80,26 @@ async function main() {
   check('household tool called under media is UNKNOWN_TOOL', await call('media', 'full', 'get_mealie_status', {}), j({ error: true, code: 'UNKNOWN_TOOL', message: 'Unknown tool: get_mealie_status' }));
   check('readonly + in-role write tool is still UNKNOWN_TOOL', await call('cluster-ops', 'readonly', 'restart_deployment', {}), unknownRestart);
 
-  for (const bogus of ['bogus', 'media,bogus', 'Media', 'media,,household']) {
+  for (const [bogus, badName] of [['bogus', 'bogus'], ['media,bogus', 'bogus'], ['Media', 'Media'], ['media,,household', ''], ['media, ,household', '']]) {
     let msg = '';
     try { await connect(bogus, 'full'); } catch (e) { msg = e instanceof Error ? e.message : String(e); }
-    const badName = bogus === 'media,,household' ? '' : bogus.split(',').find((n) => !(n in TABLE))!;
-    check('MCP_ROLES=' + JSON.stringify(bogus) + ' is refused with a message naming MCP_ROLES', [msg.includes('MCP_ROLES'), msg.includes(badName)], [true, true]);
+    check('MCP_ROLES=' + JSON.stringify(bogus) + ' is refused with a message naming MCP_ROLES and the entry as: unknown role "' + badName + '"', [msg.includes('MCP_ROLES'), msg.includes('unknown role ' + JSON.stringify(badName))], [true, true]);
   }
 
-  // CLAUDE.md: every row of the Tools Reference tables naming a registered tool states that tool's role.
+  // CLAUDE.md: each of the 50 tools has exactly one Tools Reference row, and that row names exactly its own role.
   const md = readFileSync('$ROOT/CLAUDE.md', 'utf8');
-  const ref = md.slice(md.indexOf('## Tools Reference'));
-  let rows = 0; const wrong: string[] = [];
+  const ref = md.slice(md.indexOf('## Tools Reference'), md.indexOf('## Secrets Required'));
+  const rowsByTool: Record<string, number> = {}; const wrong: string[] = [];
   for (const line of ref.split('\n')) {
     const m = /^\|\s*\`([a-z_]+)\`\s*\|/.exec(line);
     const role = m ? roleOf(m[1]) : undefined;
     if (!m || !role) continue;
-    rows++;
+    rowsByTool[m[1]] = (rowsByTool[m[1]] ?? 0) + 1;
     const cells = line.split('|').map((c) => c.trim().replace(/\`/g, ''));
-    const present = Object.keys(TABLE).filter((r) => cells.includes(r));
-    if (j(present) !== j([role])) wrong.push(m[1]);
+    if (j(Object.keys(TABLE).filter((r) => cells.includes(r))) !== j([role])) wrong.push(m[1]);
   }
-  check('CLAUDE.md tool rows name exactly their own role (rows without or with wrong role: none)', [rows >= 40, wrong], [true, []]);
+  check('CLAUDE.md: every one of the 50 tools has exactly one row (tools with a row count != 1: none)', ALL.filter((n) => rowsByTool[n] !== 1), []);
+  check('CLAUDE.md: every tool row names exactly its own role (wrong: none)', wrong, []);
 
   process.exit(bad ? 1 : 0);
 }
@@ -131,10 +130,15 @@ TS
 if npx tsc --noEmit --strict --skipLibCheck --target es2022 --module nodenext --moduleResolution nodenext "$TMP/types.ts" >"$TMP/tsc.txt" 2>&1; then pass "Tool.role is required and restricted to the four role names"; else fail "Tool.role typing: $(head -3 "$TMP/tsc.txt")"; fi
 
 # ---- docs deliverable ----
-if grep -Eq '^\|\s*`MCP_ROLES`\s*\|' README.md; then pass "README documents MCP_ROLES"; else fail "README has no MCP_ROLES row"; fi
+row="$(grep -E '^\|\s*`MCP_ROLES`\s*\|' README.md | head -1)"
+if [ -n "$row" ] && (for r in cluster-ops network-debug media household; do echo "$row" | grep -q "$r" || exit 1; done) && echo "$row" | grep -Eqi 'unset|empty|all'; then pass "README MCP_ROLES row lists the four roles and the unset default"; else fail "README MCP_ROLES row missing, or lacks the four role names / the unset default"; fi
 
-# ---- extra evidence: the implementer's tests ----
-if npx vitest run src/__tests__/roles.test.ts >"$TMP/vt.txt" 2>&1; then pass "src/__tests__/roles.test.ts passes"; else fail "src/__tests__/roles.test.ts missing or failing"; fi
+# ---- docs deliverable: the Adding New Tools template compiles-in-spirit (shows role) ----
+tmpl="$(awk '/^export const myNewTool: Tool = \{/{f=1} f{print} f&&/^\};/{exit}' CLAUDE.md)"
+if echo "$tmpl" | grep -Eq "^\s*role:\s*'(cluster-ops|network-debug|media|household)'"; then pass "CLAUDE.md Adding New Tools template has a role line"; else fail "CLAUDE.md Adding New Tools template has no role line"; fi
+
+# ---- the new test file must exist (its contents are not read; npm test already ran it) ----
+if [ -f src/__tests__/roles.test.ts ]; then pass "src/__tests__/roles.test.ts exists"; else fail "src/__tests__/roles.test.ts missing"; fi
 
 [ "$FAILS" -eq 0 ] && { echo "ALL CHECKS PASSED"; exit 0; }
 echo "$FAILS check group(s) failed"; exit 1
