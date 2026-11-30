@@ -8,6 +8,7 @@ const DNS_1123_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 
 const getNodeNetworking: Tool = {
   name: 'get_node_networking',
+  role: 'network-debug',
   readOnly: true,
   description: 'Get network interfaces, addresses, routes, and routing rules for a cluster node. Deep dive into node network config.',
   inputSchema: {
@@ -68,6 +69,7 @@ const CHAIN_RE = /^[A-Z][A-Z0-9_-]*$/;
 
 const getIptablesRules: Tool = {
   name: 'get_iptables_rules',
+  role: 'network-debug',
   readOnly: true,
   description: 'Get iptables rules for a specific table on a cluster node. Use to debug firewall/routing issues.',
   inputSchema: {
@@ -129,6 +131,7 @@ const CONNTRACK_FILTER_RE = /^[a-zA-Z0-9.:/]+$/;
 
 const getConntrackEntries: Tool = {
   name: 'get_conntrack_entries',
+  role: 'network-debug',
   readOnly: true,
   description: 'Get connection tracking entries from a cluster node. Use to debug connection tracking issues.',
   inputSchema: {
@@ -188,6 +191,7 @@ const getConntrackEntries: Tool = {
 
 const curlIngress: Tool = {
   name: 'curl_ingress',
+  role: 'network-debug',
   readOnly: true,
   description: 'Test HTTP(S) connectivity to an ingress URL from within the cluster',
   inputSchema: {
@@ -299,6 +303,7 @@ const HOSTNAME_RE = /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/;
 
 const testPodConnectivity: Tool = {
   name: 'test_pod_connectivity',
+  role: 'network-debug',
   readOnly: true,
   description: 'Test network connectivity from a cluster node to a target using ping and optional port check. Verify if a node can reach a specific target IP/Port.',
   inputSchema: {

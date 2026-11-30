@@ -33,6 +33,7 @@ function sanitizeEnvFrom(envFrom: k8s.V1EnvFromSource[] | undefined): Array<{ ty
 
 const getBackupStatus: Tool = {
   name: 'get_backup_status',
+  role: 'cluster-ops',
   readOnly: true,
   description: 'Get backup CronJob status including schedules, last run times, and a computed lastRunFailed verdict per job',
   inputSchema: {
@@ -88,6 +89,7 @@ const getBackupStatus: Tool = {
 
 const triggerBackup: Tool = {
   name: 'trigger_backup',
+  role: 'cluster-ops',
   readOnly: false,
   description: 'Manually trigger a backup by creating a Job from a CronJob in the backup-jobs namespace',
   inputSchema: {
@@ -173,6 +175,7 @@ const triggerBackup: Tool = {
 
 const getCronjobDetails: Tool = {
   name: 'get_cronjob_details',
+  role: 'cluster-ops',
   readOnly: true,
   description: 'Get detailed information about a specific CronJob including schedule, job template, containers, volumes, and recent job history. Secret env values are redacted.',
   inputSchema: {
@@ -254,6 +257,7 @@ const getCronjobDetails: Tool = {
 
 const getJobLogs: Tool = {
   name: 'get_job_logs',
+  role: 'cluster-ops',
   readOnly: true,
   description: 'Get logs from all pods belonging to a specific Job. Useful for checking backup job output or debugging failed jobs.',
   inputSchema: {

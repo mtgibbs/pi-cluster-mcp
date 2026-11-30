@@ -3,14 +3,18 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import express from 'express';
 import { createServer } from './server.js';
+import { parseRoles } from './tools/index.js';
 import { requireAuth, type AuthScope } from './auth.js';
 
 const transport = process.env.MCP_TRANSPORT || 'stdio';
 const port = parseInt(process.env.MCP_PORT || '3000', 10);
 
 async function main(): Promise<void> {
+  // Validate MCP_ROLES before anything starts: an unknown role means the server refuses to run.
+  const roles = parseRoles(process.env.MCP_ROLES);
+
   if (transport === 'stdio') {
-    const server = createServer();
+    const server = createServer('full', roles);
     const stdioTransport = new StdioServerTransport();
     await server.connect(stdioTransport);
     console.error('MCP server running on stdio');
@@ -59,7 +63,7 @@ async function main(): Promise<void> {
           },
         });
 
-        const server = createServer(scope);
+        const server = createServer(scope, roles);
         await server.connect(httpTransport);
         await httpTransport.handleRequest(req, res, req.body);
       } else if (sessionId && req.method === 'POST') {
@@ -75,7 +79,7 @@ async function main(): Promise<void> {
           },
         });
 
-        const server = createServer(scope);
+        const server = createServer(scope, roles);
         await server.connect(httpTransport);
         await httpTransport.handleRequest(req, res, req.body);
       } else if (sessionId) {

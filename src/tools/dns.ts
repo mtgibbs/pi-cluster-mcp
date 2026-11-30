@@ -9,6 +9,7 @@ const PIHOLE_CONTAINER = 'pihole';
 
 const getDnsStatus: Tool = {
   name: 'get_dns_status',
+  role: 'network-debug',
   readOnly: true,
   description: 'Get Pi-hole and Unbound DNS service health including query statistics',
   inputSchema: {
@@ -109,6 +110,7 @@ const getDnsStatus: Tool = {
 
 const testDnsQuery: Tool = {
   name: 'test_dns_query',
+  role: 'network-debug',
   readOnly: true,
   description: 'Test DNS resolution by running dig against Pi-hole. Verify if internal/external DNS resolution is working from within the cluster.',
   inputSchema: {
@@ -181,6 +183,7 @@ let gravityInFlight = false;
 
 const updatePiholeGravity: Tool = {
   name: 'update_pihole_gravity',
+  role: 'network-debug',
   readOnly: false,
   description: 'Trigger a Pi-hole gravity update to re-download blocklists and rebuild the database. At most once per 5 minutes.',
   inputSchema: {
@@ -222,6 +225,7 @@ const updatePiholeGravity: Tool = {
 
 const getPiholeWhitelist: Tool = {
   name: 'get_pihole_whitelist',
+  role: 'network-debug',
   readOnly: true,
   description: 'List all whitelisted domains in Pi-hole',
   inputSchema: {
@@ -253,6 +257,7 @@ const getPiholeWhitelist: Tool = {
 
 const getPiholeQueries: Tool = {
   name: 'get_pihole_queries',
+  role: 'network-debug',
   readOnly: true,
   description: 'Get recent DNS queries from Pi-hole query log',
   inputSchema: {
@@ -288,6 +293,7 @@ const getPiholeQueries: Tool = {
 
 const diagnoseDns: Tool = {
   name: 'diagnose_dns',
+  role: 'network-debug',
   readOnly: true,
   description:
     'Run a full DNS diagnostic for a domain, testing the complete resolution path: Pi-hole cache, Unbound primary, Unbound secondary, and checking for DNSSEC issues. Use this FIRST when a user reports a domain is unreachable.',

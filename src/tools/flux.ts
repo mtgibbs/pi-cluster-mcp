@@ -30,6 +30,7 @@ interface FluxListResponse {
 
 const getFluxStatus: Tool = {
   name: 'get_flux_status',
+  role: 'cluster-ops',
   readOnly: true,
   description: 'Get Flux GitOps sync status for Kustomizations and HelmReleases. Check this if deployments aren\'t syncing. Returns ready/not-ready counts and only the not-Ready resources by default.',
   inputSchema: {
@@ -88,6 +89,7 @@ const getFluxStatus: Tool = {
 
 const reconcileFlux: Tool = {
   name: 'reconcile_flux',
+  role: 'cluster-ops',
   readOnly: false,
   description: 'Trigger Flux reconciliation for a specific resource or all resources. Use this to force an immediate sync of GitOps resources.',
   inputSchema: {

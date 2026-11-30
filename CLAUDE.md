@@ -223,59 +223,69 @@ The `describe_resource` and `get_cronjob_details` tools sanitize environment var
 
 ## Tools Reference
 
+Each tool belongs to one role (`cluster-ops`, `network-debug`, `media`, `household` — see
+`docs/design/role-split.md`); `MCP_ROLES` picks which roles a server exposes, and roles compose with
+the scope, so a read-only key on a `media` server sees only media's read-only tools.
+
 ### Diagnostic Tools (Read-Only)
 
-| Tool | Description | Returns |
-|------|-------------|---------|
-| `get_cluster_health` | Overall cluster status | Nodes, resource usage, problem pods, warning events |
-| `get_dns_status` | Pi-hole + Unbound health | Pod status, blocked queries, upstream health, diagnostics |
-| `get_pihole_whitelist` | Pi-hole whitelist | All whitelisted domains with type and status |
-| `get_pihole_queries` | Pi-hole query log | Recent DNS queries with type, domain, client, status |
-| `get_flux_status` | GitOps sync state | Kustomizations, HelmReleases with ready state |
-| `get_certificate_status` | TLS cert health | Certs with ready state, expiry, pending challenges |
-| `get_secrets_status` | External Secrets sync | Sync status, last refresh, errors |
-| `get_backup_status` | Backup job status | CronJob schedules, last run, next run |
-| `get_ingress_status` | Ingress health | Hosts, TLS status, backend health |
-| `get_tailscale_status` | VPN connector status | Exit node, routes, connectivity |
-| `get_media_status` | Media services health | Jellyfin/Immich pod status, NFS mounts |
-| `get_node_networking` | Node network config | Interfaces, addresses, routes, routing rules (via ip -j) |
-| `get_iptables_rules` | Firewall rules | iptables/ip6tables rules per table/chain on a node |
-| `get_conntrack_entries` | Connection tracking | Active connections with NAT, states, marks |
-| `get_pod_logs` | Pod log retrieval | Tail logs with container, time, and line filtering |
-| `get_pvcs` | PVC storage status | PVC list with status, capacity, storage class, bound volume |
-| `get_cronjob_details` | CronJob inspection | Schedule, job template, containers, volumes (secrets redacted) |
-| `describe_resource` | Generic resource inspect | List or detail view of deployments, statefulsets, daemonsets, pods, services, configmaps |
-| `get_subtitle_status` | Bazarr subtitle status | Wanted subtitles for series and movies |
-| `get_subtitle_history` | Bazarr subtitle history | Recent subtitle downloads and upgrades |
-| `get_sonarr_queue` | Sonarr download queue | Downloading, stuck, or failed TV episodes |
-| `get_sonarr_history` | Sonarr grab history | Recent TV episode grabs/downloads/imports |
-| `get_radarr_queue` | Radarr download queue | Downloading, stuck, or failed movies |
-| `get_radarr_history` | Radarr grab history | Recent movie grabs/downloads/imports |
-| `get_sabnzbd_queue` | SABnzbd download queue | Active downloads with speed, ETA, priority |
-| `get_sabnzbd_history` | SABnzbd download history | Completed and failed downloads |
-| `get_quality_profile` | Sonarr/Radarr profiles | Quality levels and allowed qualities |
+| Tool | Role | Description | Returns |
+|------|------|-------------|---------|
+| `get_cluster_health` | cluster-ops | Overall cluster status | Nodes, resource usage, problem pods, warning events |
+| `get_dns_status` | network-debug | Pi-hole + Unbound health | Pod status, blocked queries, upstream health, diagnostics |
+| `get_pihole_whitelist` | network-debug | Pi-hole whitelist | All whitelisted domains with type and status |
+| `get_pihole_queries` | network-debug | Pi-hole query log | Recent DNS queries with type, domain, client, status |
+| `diagnose_dns` | network-debug | End-to-end DNS diagnosis | Pi-hole, Unbound, Corefile and upstream checks in one pass |
+| `get_flux_status` | cluster-ops | GitOps sync state | Kustomizations, HelmReleases with ready state |
+| `get_certificate_status` | cluster-ops | TLS cert health | Certs with ready state, expiry, pending challenges |
+| `get_secrets_status` | cluster-ops | External Secrets sync | Sync status, last refresh, errors |
+| `get_backup_status` | cluster-ops | Backup job status | CronJob schedules, last run, next run |
+| `get_ingress_status` | cluster-ops | Ingress health | Hosts, TLS status, backend health |
+| `get_tailscale_status` | network-debug | VPN connector status | Exit node, routes, connectivity |
+| `get_media_status` | media | Media services health | Jellyfin/Immich pod status, NFS mounts |
+| `get_node_networking` | network-debug | Node network config | Interfaces, addresses, routes, routing rules (via ip -j) |
+| `get_iptables_rules` | network-debug | Firewall rules | iptables/ip6tables rules per table/chain on a node |
+| `get_conntrack_entries` | network-debug | Connection tracking | Active connections with NAT, states, marks |
+| `get_pod_logs` | cluster-ops | Pod log retrieval | Tail logs with container, time, and line filtering |
+| `get_pvcs` | cluster-ops | PVC storage status | PVC list with status, capacity, storage class, bound volume |
+| `get_cronjob_details` | cluster-ops | CronJob inspection | Schedule, job template, containers, volumes (secrets redacted) |
+| `describe_resource` | cluster-ops | Generic resource inspect | List or detail view of deployments, statefulsets, daemonsets, pods, services, configmaps |
+| `get_subtitle_status` | media | Bazarr subtitle status | Wanted subtitles for series and movies |
+| `get_subtitle_history` | media | Bazarr subtitle history | Recent subtitle downloads and upgrades |
+| `get_sonarr_queue` | media | Sonarr download queue | Downloading, stuck, or failed TV episodes |
+| `get_sonarr_history` | media | Sonarr grab history | Recent TV episode grabs/downloads/imports |
+| `get_radarr_queue` | media | Radarr download queue | Downloading, stuck, or failed movies |
+| `get_radarr_history` | media | Radarr grab history | Recent movie grabs/downloads/imports |
+| `get_sabnzbd_queue` | media | SABnzbd download queue | Active downloads with speed, ETA, priority |
+| `get_sabnzbd_history` | media | SABnzbd download history | Completed and failed downloads |
+| `get_quality_profile` | media | Sonarr/Radarr profiles | Quality levels and allowed qualities |
+| `get_mealie_status` | household | Mealie health | Pod status, API reachability, recipe count |
+| `search_mealie_recipes` | household | Mealie recipe search | Recipes matching a query |
+| `get_mealie_recipe` | household | Mealie recipe detail | One recipe with ingredients, instructions and link |
 
 ### Action Tools
 
-| Tool | Parameters | Description |
-|------|------------|-------------|
-| `reconcile_flux` | `resource?` | Trigger Flux sync (all or specific) |
-| `restart_deployment` | `namespace`, `deployment` | Rollout restart (whitelisted only) |
-| `fix_jellyfin_metadata` | `name` | Find item in DB, trigger API refresh |
-| `trigger_backup` | `job_name` | Create Job from CronJob |
-| `test_dns_query` | `domain`, `type?` | Run dig against Pi-hole |
-| `update_pihole_gravity` | — | Re-download blocklists and rebuild gravity DB |
-| `refresh_secret` | `namespace`, `name` | Force ExternalSecret resync |
-| `touch_nas_path` | `path` | SSH to Synology, touch path |
-| `curl_ingress` | `url`, `timeout?`, `fromNode?` | Test HTTP(S) from within cluster |
-| `test_pod_connectivity` | `sourceNode`, `target`, `port?` | Ping + TCP port check from a node |
-| `get_job_logs` | `namespace`, `job`, `lines?` | Get logs from all pods of a Job |
-| `search_subtitles` | `service`, `id` | Trigger subtitle search in Bazarr |
-| `search_sonarr_episode` | `episodeId` | Manual search for episode releases |
-| `search_radarr_movie` | `movieId` | Manual search for movie releases |
-| `retry_sabnzbd_download` | `nzoId` | Retry failed download in SABnzbd |
-| `pause_resume_sabnzbd` | `action`, `nzoId?` | Pause/resume queue or specific item |
-| `reject_and_search` | `service`, `queueId`, `blocklist?` | Reject queue item and re-search |
+| Tool | Role | Parameters | Description |
+|------|------|------------|-------------|
+| `reconcile_flux` | cluster-ops | `resource?` | Trigger Flux sync (all or specific) |
+| `restart_deployment` | cluster-ops | `namespace`, `deployment` | Rollout restart (whitelisted only) |
+| `fix_jellyfin_metadata` | media | `name` | Find item in DB, trigger API refresh |
+| `trigger_backup` | cluster-ops | `job_name` | Create Job from CronJob |
+| `test_dns_query` | network-debug | `domain`, `type?` | Run dig against Pi-hole |
+| `update_pihole_gravity` | network-debug | — | Re-download blocklists and rebuild gravity DB |
+| `refresh_secret` | cluster-ops | `namespace`, `name` | Force ExternalSecret resync |
+| `touch_nas_path` | media | `path` | SSH to Synology, touch path |
+| `curl_ingress` | network-debug | `url`, `timeout?`, `fromNode?` | Test HTTP(S) from within cluster |
+| `test_pod_connectivity` | network-debug | `sourceNode`, `target`, `port?` | Ping + TCP port check from a node |
+| `get_job_logs` | cluster-ops | `namespace`, `job`, `lines?` | Get logs from all pods of a Job |
+| `search_subtitles` | media | `service`, `id` | Trigger subtitle search in Bazarr |
+| `search_sonarr_episode` | media | `episodeId` | Manual search for episode releases |
+| `search_radarr_movie` | media | `movieId` | Manual search for movie releases |
+| `retry_sabnzbd_download` | media | `nzoId` | Retry failed download in SABnzbd |
+| `pause_resume_sabnzbd` | media | `action`, `nzoId?` | Pause/resume queue or specific item |
+| `reject_and_search` | media | `service`, `queueId`, `blocklist?` | Reject queue item and re-search |
+| `import_mealie_recipe_url` | household | `url`, `includeTags?` | Import a recipe into Mealie from a URL |
+| `parse_mealie_recipe_ingredients` | household | `recipe_id`, `wait?` | Parse a recipe's ingredient lines into structured form |
 
 ## Secrets Required (1Password)
 
@@ -358,10 +368,12 @@ adds a computed `lastRunFailed` per job. Measured by the read-only exam in pi-cl
 
 ## Adding New Tools
 
-1. Create tool implementation in `src/tools/<category>.ts`:
+1. Create tool implementation in `src/tools/<category>.ts`. `role` and `readOnly` are both required:
 ```typescript
 export const myNewTool: Tool = {
   name: 'my_new_tool',
+  role: 'cluster-ops', // required: 'cluster-ops' | 'network-debug' | 'media' | 'household'
+  readOnly: false,
   description: 'What this tool does',
   inputSchema: {
     type: 'object',
