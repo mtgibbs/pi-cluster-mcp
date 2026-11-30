@@ -131,7 +131,7 @@ if npx tsc --noEmit --strict --skipLibCheck --target es2022 --module nodenext --
 
 # ---- docs deliverable ----
 row="$(grep -E '^\|\s*`MCP_ROLES`\s*\|' README.md | head -1)"
-if [ -n "$row" ] && (for r in cluster-ops network-debug media household; do echo "$row" | grep -q "$r" || exit 1; done) && echo "$row" | grep -Eqi 'unset|empty|all'; then pass "README MCP_ROLES row lists the four roles and the unset default"; else fail "README MCP_ROLES row missing, or lacks the four role names / the unset default"; fi
+if [ -n "$row" ] && (for r in cluster-ops network-debug media household; do echo "$row" | grep -q "$r" || exit 1; done) && echo "$row" | grep -Eqi '\bunset\b'; then pass "README MCP_ROLES row lists the four roles and the unset default"; else fail "README MCP_ROLES row missing, or lacks the four role names / the unset default"; fi
 
 # ---- docs deliverable: the Adding New Tools template compiles-in-spirit (shows role) ----
 tmpl="$(awk '/^export const myNewTool: Tool = \{/{f=1} f{print} f&&/^\};/{exit}' CLAUDE.md)"

@@ -38,7 +38,7 @@ TypeScript style as in the repo, `.js` import suffixes, vitest tests in `src/__t
 ## 8. Safeguards · [S]
 - An out-of-role tool must be indistinguishable from a nonexistent one (same JSON, and absent from the list).
 - Fail closed: an unknown role never means "all roles" or "ignored".
-- No tool is renamed, removed, or has its `readOnly` changed; handlers, schemas and descriptions are not edited (verify.sh checks only names and `readOnly`; the unchanged full `npm test` suite is the evidence for handler behaviour).
+- No tool is renamed, removed, or has its `readOnly` flag changed (this is what verify.sh checks, via exact name sets and the readonly-scope lists).
 - The read-only scope still never exposes a write tool, with or without `MCP_ROLES`.
 
 ## 9. Tasks · [O]
@@ -52,7 +52,7 @@ See `tasks.txt` (T1–T4).
 - A5: If `MCP_ROLES` contains an unknown name, then `createServer` shall throw and `src/index.ts` shall exit non-zero with a message naming `MCP_ROLES` and the name.
 - A6: When `MCP_ROLES=media,household`, `full` scope shall list those 23 tools.
 - A7: If a `Tool` literal omits `role` or uses an unknown role, then `tsc` shall report an error.
-- A8: README shall document `MCP_ROLES`; the CLAUDE.md Tools Reference shall have exactly one row for each of the 50 tools, and each row shall have a cell that is exactly its role name (a `Role` column; backticks allowed) and no other role name; README's `MCP_ROLES` row shall name all four roles and say what unset means; the `Adding New Tools` template shall contain a `role: '<one of the four>'` line.
+- A8: README shall document `MCP_ROLES`; the CLAUDE.md Tools Reference shall have exactly one row for each of the 50 tools, and each row shall have a cell that is exactly its role name (a `Role` column; backticks allowed) and no other role name; README's `MCP_ROLES` row shall name all four roles and contain the word `unset`; the `Adding New Tools` template shall contain a `role: '<one of the four>'` line.
 
 ## 11. Verification
 The factory has already run `npm ci`, lint, typecheck, the full `npm test` (including `readonly-scope.test.ts`) and build before `verify.sh`; `verify.sh` does not repeat them. It runs the code:
@@ -62,10 +62,10 @@ The factory has already run `npm ci`, lint, typecheck, the full `npm test` (incl
 - Calls `restart_deployment` with `readonly` + `MCP_ROLES=cluster-ops` → UNKNOWN_TOOL (scope composes).
 - `MCP_ROLES=bogus`, `media,bogus`, `Media`, `media,,household`, `media, ,household`: `createServer` throws with message containing `MCP_ROLES` and `unknown role <JSON-quoted name>`; and `MCP_ROLES=bogus npx tsx src/index.ts` exits 1 with that text on stderr.
 - Type check of a scratch file outside the repo: a `Tool` without `role` and `Tool['role'] = 'bogus'` must each be an error (`@ts-expect-error` must be used).
-- Docs (grep, because they have no runtime): README `MCP_ROLES` row contains the four role names and unset/empty/all wording; CLAUDE.md Tools Reference has exactly one row per each of the 50 tools (checked by tool name from the §2 table, no numeric floor) and each row has its own role and no other; the `myNewTool` template has a `role:` line.
+- Docs (grep, because they have no runtime): README `MCP_ROLES` row contains the four role names and the word `unset`; CLAUDE.md Tools Reference has exactly one row per each of the 50 tools (checked by tool name from the §2 table, no numeric floor) and each row has its own role and no other; the `myNewTool` template has a `role:` line.
 - The empty-entry cases (`media,,household`, `media, ,household`) must produce `unknown role ""` exactly, so they are not vacuous.
 - Only checks that `src/__tests__/roles.test.ts` exists; it does not run or read it (the full `npm test` already ran it, and it is not proof).
-Each check fails on today's tree (no `role`, no filter, no env handling).
+The checks for new behaviour (roles table, media/union lists, UNKNOWN_TOOL under media, bogus rejection, type check, docs) fail on today's tree. The unset/blank/empty full-list checks (50 names) and the unset readonly check (35 names) assert existing behaviour and are regression guards; they pass today by design. verify.sh as a whole fails today.
 New test file `src/__tests__/roles.test.ts`, tests titled: `pins every tool to its role from the design table`, `lists all 50 tools when MCP_ROLES is unset`, `lists only read-only media tools for MCP_ROLES=media with the readonly scope`, `answers UNKNOWN_TOOL for restart_deployment when MCP_ROLES=media`, `refuses an unknown role in MCP_ROLES`, `lists the union for MCP_ROLES=media,household`.
 
 ## 12. Open questions
