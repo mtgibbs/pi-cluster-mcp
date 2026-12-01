@@ -13,15 +13,17 @@ import { tools } from '$ROOT/src/tools/index.js';
 
 const cond = (type: string, status: string, message?: string) => ({ type, status, ...(message === undefined ? {} : { message }) });
 const conn = (name: string, conditions: unknown[] | undefined) => ({
-  metadata: { name, namespace: 'tailscale' },
-  spec: { hostname: name, exitNode: true, subnetRouter: { advertiseRoutes: ['192.168.1.55/32'] } },
-  status: { isExitNode: true, subnetRoutes: ['192.168.1.55/32'], ...(conditions ? { conditions } : {}) },
+  metadata: { name, namespace: 'ns-' + name },
+  spec: { hostname: 'host-' + name, exitNode: true, subnetRouter: { advertiseRoutes: ['10.0.0.1/32', '10.0.0.2/32'] } },
+  status: { isExitNode: true, subnetRoutes: ['10.0.0.1/32'], ...(conditions ? { conditions } : {}) },
 });
 const items = [
   conn('c-true', [cond('ConnectorReady', 'True', 'ConnectorCreated')]),
   conn('c-false', [cond('ConnectorReady', 'False', 'ConnectorInvalid: bad routes')]),
   conn('c-none', [cond('SomethingElse', 'True', 'other')]),
   conn('c-nostatus', undefined),
+  conn('c-unknown', [cond('ConnectorReady', 'Unknown', 'Waiting')]),
+  conn('c-nomsg', [cond('ConnectorReady', 'True')]),
   conn('c-mixed', [cond('SomethingElse', 'False', 'other'), cond('ConnectorReady', 'True', 'mixed ok')]),
 ];
 (k8s.CustomObjectsApi.prototype as any).listClusterCustomObject = async () => ({ body: { items } });
@@ -45,6 +47,12 @@ async function main() {
   check('no readiness condition -> ready null (unknown), message says the condition is missing', pick('c-none'), { ready: null, message: 'ConnectorReady condition missing' });
   check('no status.conditions at all -> ready null (unknown), same message', pick('c-nostatus'), { ready: null, message: 'ConnectorReady condition missing' });
   check('ConnectorReady is found among other conditions', pick('c-mixed'), { ready: true, message: 'mixed ok' });
+  check('ConnectorReady=Unknown -> ready false with its message', pick('c-unknown'), { ready: false, message: 'Waiting' });
+  check('ConnectorReady=True without message -> ready true, no message', pick('c-nomsg'), { ready: true });
+  check('c-true connector object is complete with unchanged other fields', by('c-true'), {
+    name: 'c-true', namespace: 'ns-c-true', hostname: 'host-c-true', isExitNode: true,
+    advertisedRoutes: ['10.0.0.1/32', '10.0.0.2/32'], activeRoutes: ['10.0.0.1/32'], ready: true, message: 'ConnectorCreated',
+  });
   check('other connector fields unchanged', out.connectors.map((c) => Object.keys(c).sort()), items.map(() => ['activeRoutes', 'advertisedRoutes', 'hostname', 'isExitNode', 'message', 'name', 'namespace', 'ready']));
   process.exit(bad ? 1 : 0);
 }
@@ -53,6 +61,8 @@ TS
 
 fails=0
 npx tsx "$TMP/check.ts" || fails=$((fails+1))
+
+if npx vitest run src/__tests__/tailscale.test.ts; then echo "PASS: src/__tests__/tailscale.test.ts passes"; else echo "FAIL: src/__tests__/tailscale.test.ts missing or failing"; fails=$((fails+1)); fi
 
 if [ "$fails" -ne 0 ]; then echo "verify: FAILED"; exit 1; fi
 echo "verify: all checks passed"
