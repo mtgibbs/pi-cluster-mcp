@@ -29,6 +29,9 @@ interface TailscaleConnectorList {
   items: TailscaleConnector[];
 }
 
+const CONNECTOR_READY_CONDITION = 'ConnectorReady';
+const MISSING_READY_MESSAGE = 'ConnectorReady condition missing';
+
 const getTailscaleStatus: Tool = {
   name: 'get_tailscale_status',
   role: 'network-debug',
@@ -61,7 +64,10 @@ const getTailscaleStatus: Tool = {
       }));
 
       const connectorStatus = connectors.map((c) => {
-        const readyCondition = c.status?.conditions?.find((cond) => cond.type === 'Ready');
+        // The Tailscale operator reports Connector health as `ConnectorReady`, not the
+        // Kubernetes-conventional `Ready` — so a serving exit node has no `Ready` condition
+        // and must not be reported as not ready.
+        const readyCondition = c.status?.conditions?.find((cond) => cond.type === CONNECTOR_READY_CONDITION);
         return {
           name: c.metadata.name,
           namespace: c.metadata.namespace,
@@ -69,8 +75,8 @@ const getTailscaleStatus: Tool = {
           isExitNode: c.status?.isExitNode || c.spec?.exitNode || false,
           advertisedRoutes: c.spec?.subnetRouter?.advertiseRoutes || [],
           activeRoutes: c.status?.subnetRoutes || [],
-          ready: readyCondition?.status === 'True',
-          message: readyCondition?.message,
+          ready: readyCondition ? readyCondition.status === 'True' : null,
+          message: readyCondition ? readyCondition.message : MISSING_READY_MESSAGE,
         };
       });
 
