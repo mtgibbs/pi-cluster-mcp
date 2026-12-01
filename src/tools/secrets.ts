@@ -29,6 +29,7 @@ interface ExternalSecretList {
 
 const getSecretsStatus: Tool = {
   name: 'get_secrets_status',
+  role: 'cluster-ops',
   readOnly: true,
   description: 'Get External Secrets sync status. Returns synced/failed counts and only the failing ExternalSecrets by default.',
   inputSchema: {
@@ -86,6 +87,7 @@ const getSecretsStatus: Tool = {
 
 const refreshSecret: Tool = {
   name: 'refresh_secret',
+  role: 'cluster-ops',
   readOnly: false,
   description: 'Force an ExternalSecret to resync from the secret store',
   inputSchema: {

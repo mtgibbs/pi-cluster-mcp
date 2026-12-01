@@ -5,6 +5,7 @@ import { validationError } from '../utils/errors.js';
 
 const getSubtitleStatus: Tool = {
   name: 'get_subtitle_status',
+  role: 'media',
   readOnly: true,
   description: 'Get wanted/missing subtitle counts for series and movies. Shows which episodes and movies still need subtitles.',
   inputSchema: {
@@ -42,6 +43,7 @@ const getSubtitleStatus: Tool = {
 
 const getSubtitleHistory: Tool = {
   name: 'get_subtitle_history',
+  role: 'media',
   readOnly: true,
   description: 'Get recent subtitle download history showing what was found, which provider, and what language.',
   inputSchema: {
@@ -76,6 +78,7 @@ const getSubtitleHistory: Tool = {
 
 const searchSubtitles: Tool = {
   name: 'search_subtitles',
+  role: 'media',
   readOnly: false,
   description: 'Trigger a manual subtitle search for a specific episode or movie. Use get_subtitle_status first to find the IDs.',
   inputSchema: {

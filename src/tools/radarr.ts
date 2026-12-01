@@ -14,6 +14,7 @@ function formatBytes(bytes: number): string {
 
 const getRadarrQueue: Tool = {
   name: 'get_radarr_queue',
+  role: 'media',
   readOnly: true,
   description: 'Get current download queue in Radarr showing what is downloading, stuck, or failed. By default returns counts by state and identical items grouped (title, state, reason, count, queueIds).',
   inputSchema: {
@@ -52,6 +53,7 @@ const getRadarrQueue: Tool = {
 
 const getRadarrHistory: Tool = {
   name: 'get_radarr_history',
+  role: 'media',
   readOnly: true,
   description: 'Get recent grab/download/import history for movies in Radarr.',
   inputSchema: {
@@ -88,6 +90,7 @@ const getRadarrHistory: Tool = {
 
 const searchRadarrMovie: Tool = {
   name: 'search_radarr_movie',
+  role: 'media',
   readOnly: false,
   description: 'Trigger a manual interactive search for a movie in Radarr. Returns available releases with quality, size, and indexer info.',
   inputSchema: {

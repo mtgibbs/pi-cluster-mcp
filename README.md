@@ -59,6 +59,7 @@ This project is built with a "defense in depth" approach:
 |----------|-------------|----------|
 | `MCP_API_KEY` | Secret key for authenticating requests (all tools) | Yes |
 | `MCP_READONLY_API_KEY` | Second key that only sees and calls tools marked `readOnly: true` (safe for unattended agents). Must differ from `MCP_API_KEY` | No |
+| `MCP_ROLES` | Comma-separated roles this server exposes: `cluster-ops`, `network-debug`, `media`, `household`. Unset or empty means every role (the whole tool list). An unknown role name makes the server refuse to start | No |
 | `MCP_TRANSPORT` | `stdio` (default) or `sse` | No |
 | `NAS_HOST` | Hostname/IP of Synology NAS | Yes (for NAS tools) |
 | `NAS_USER` | SSH Username for NAS | Yes (for NAS tools) |

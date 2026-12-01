@@ -10,6 +10,7 @@ const JELLYFIN_ITEM_ID_RE = /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4
 
 const getMediaStatus: Tool = {
   name: 'get_media_status',
+  role: 'media',
   readOnly: true,
   description: 'Get media services health (Jellyfin, Immich) including library stats and active sessions. Check this if media services are down.',
   inputSchema: {
@@ -102,6 +103,7 @@ const getMediaStatus: Tool = {
 
 const fixJellyfinMetadata: Tool = {
   name: 'fix_jellyfin_metadata',
+  role: 'media',
   readOnly: false,
   description: 'Search for a media item in Jellyfin and trigger a metadata refresh. Use this when media items have incorrect or missing info.',
   inputSchema: {
@@ -193,6 +195,7 @@ const fixJellyfinMetadata: Tool = {
 
 const touchNasPath: Tool = {
   name: 'touch_nas_path',
+  role: 'media',
   readOnly: false,
   description: `SSH to Synology NAS and touch a path to update timestamps. Restricted to: ${getAllowedPaths().join(', ')}`,
   inputSchema: {

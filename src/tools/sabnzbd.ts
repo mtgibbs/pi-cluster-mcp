@@ -7,6 +7,7 @@ const NZO_ID_RE = /^SABnzbd_nzo_[A-Za-z0-9_-]{1,64}$/;
 
 const getSabnzbdQueue: Tool = {
   name: 'get_sabnzbd_queue',
+  role: 'media',
   readOnly: true,
   description: 'Get active download queue from SABnzbd showing item name, status, speed, ETA, category (books/tv/movies), size, and priority.',
   inputSchema: {
@@ -52,6 +53,7 @@ const getSabnzbdQueue: Tool = {
 
 const getSabnzbdHistory: Tool = {
   name: 'get_sabnzbd_history',
+  role: 'media',
   readOnly: true,
   description: 'Get completed and failed download history from SABnzbd. Shows category, final size, status, and failure reason if applicable.',
   inputSchema: {
@@ -92,6 +94,7 @@ const getSabnzbdHistory: Tool = {
 
 const retrySabnzbdDownload: Tool = {
   name: 'retry_sabnzbd_download',
+  role: 'media',
   readOnly: false,
   description: 'Retry a failed download from SABnzbd history by its NZO ID.',
   inputSchema: {
@@ -127,6 +130,7 @@ const retrySabnzbdDownload: Tool = {
 
 const pauseResumeSabnzbd: Tool = {
   name: 'pause_resume_sabnzbd',
+  role: 'media',
   readOnly: false,
   description: 'Pause or resume the SABnzbd download queue. Can target the entire queue or a specific item.',
   inputSchema: {

@@ -19,8 +19,16 @@ import { sabnzbdTools } from './sabnzbd.js';
 import { arrSharedTools } from './arr-shared.js';
 import { mealieTools } from './mealie.js';
 
+// One of the four roles in docs/design/role-split.md §2. Every tool belongs to exactly one.
+export type Role = 'cluster-ops' | 'network-debug' | 'media' | 'household';
+
+export const ROLES: readonly Role[] = ['cluster-ops', 'network-debug', 'media', 'household'];
+
 export interface Tool {
   name: string;
+  // Which role this tool belongs to (docs/design/role-split.md §2). Required like readOnly so a new
+  // tool can't land without one.
+  role: Role;
   // true only if the tool changes nothing (cluster, NAS, apps, or third-party indexers). Required
   // so a new tool can't silently land in the read-only key's scope.
   readOnly: boolean;
@@ -57,19 +65,38 @@ export const tools: Tool[] = [
 
 const toolMap = new Map(tools.map((t) => [t.name, t]));
 
-export function toolsForScope(scope: AuthScope): Tool[] {
-  return scope === 'full' ? tools : tools.filter((t) => t.readOnly);
+// MCP_ROLES is a comma-separated list of role names. Unset or blank means every role (today's
+// behaviour); any unknown name is a configuration error, so we fail closed rather than ignoring it.
+export function parseRoles(raw: string | undefined): Role[] {
+  if (raw === undefined || raw.trim() === '') return [...ROLES];
+  return raw.split(',').map((part) => {
+    const name = part.trim();
+    if (!ROLES.includes(name as Role)) {
+      throw new Error(`MCP_ROLES: unknown role ${JSON.stringify(name)}`);
+    }
+    return name as Role;
+  });
+}
+
+function isVisible(tool: Tool, scope: AuthScope, roles: readonly Role[]): boolean {
+  return roles.includes(tool.role) && (scope === 'full' || tool.readOnly);
+}
+
+export function toolsForScope(scope: AuthScope, roles: readonly Role[] = ROLES): Tool[] {
+  return tools.filter((t) => isVisible(t, scope, roles));
 }
 
 export async function handleToolCall(
   name: string,
   args: Record<string, unknown> | undefined,
-  scope: AuthScope = 'full'
+  scope: AuthScope = 'full',
+  roles: readonly Role[] = ROLES
 ): Promise<{ content: Array<{ type: 'text'; text: string }> }> {
   const tool = toolMap.get(name);
 
-  // Same answer as a nonexistent tool, so the read-only key can't probe for write tools.
-  if (!tool || (scope === 'readonly' && !tool.readOnly)) {
+  // Same answer as a nonexistent tool, so a caller can't probe for write tools or for tools in a
+  // role this server does not expose.
+  if (!tool || !isVisible(tool, scope, roles)) {
     return {
       content: [
         {

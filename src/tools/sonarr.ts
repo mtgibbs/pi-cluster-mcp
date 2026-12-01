@@ -14,6 +14,7 @@ function formatBytes(bytes: number): string {
 
 const getSonarrQueue: Tool = {
   name: 'get_sonarr_queue',
+  role: 'media',
   readOnly: true,
   description: 'Get current download queue in Sonarr showing what is downloading, stuck, or failed. By default returns counts by state and identical items grouped (title, state, reason, count, queueIds).',
   inputSchema: {
@@ -52,6 +53,7 @@ const getSonarrQueue: Tool = {
 
 const getSonarrHistory: Tool = {
   name: 'get_sonarr_history',
+  role: 'media',
   readOnly: true,
   description: 'Get recent grab/download/import history for TV series in Sonarr.',
   inputSchema: {
@@ -89,6 +91,7 @@ const getSonarrHistory: Tool = {
 
 const searchSonarrEpisode: Tool = {
   name: 'search_sonarr_episode',
+  role: 'media',
   readOnly: false,
   description: 'Trigger a manual interactive search for an episode in Sonarr. Returns available releases with quality, size, and indexer info. Useful when auto-grab picked wrong quality.',
   inputSchema: {
