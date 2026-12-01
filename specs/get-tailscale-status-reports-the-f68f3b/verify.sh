@@ -22,6 +22,7 @@ const items = [
   conn('c-false', [cond('ConnectorReady', 'False', 'ConnectorInvalid: bad routes')]),
   conn('c-none', [cond('SomethingElse', 'True', 'other')]),
   conn('c-nostatus', undefined),
+  conn('c-oldready', [cond('Ready', 'True', 'old')]),
   conn('c-unknown', [cond('ConnectorReady', 'Unknown', 'Waiting')]),
   conn('c-nomsg', [cond('ConnectorReady', 'True')]),
   conn('c-mixed', [cond('SomethingElse', 'False', 'other'), cond('ConnectorReady', 'True', 'mixed ok')]),
@@ -46,6 +47,7 @@ async function main() {
   check('ConnectorReady=False -> ready false with its message', pick('c-false'), { ready: false, message: 'ConnectorInvalid: bad routes' });
   check('no readiness condition -> ready null (unknown), message says the condition is missing', pick('c-none'), { ready: null, message: 'ConnectorReady condition missing' });
   check('no status.conditions at all -> ready null (unknown), same message', pick('c-nostatus'), { ready: null, message: 'ConnectorReady condition missing' });
+  check('only a legacy Ready condition -> ready null, no Ready fallback', pick('c-oldready'), { ready: null, message: 'ConnectorReady condition missing' });
   check('ConnectorReady is found among other conditions', pick('c-mixed'), { ready: true, message: 'mixed ok' });
   check('ConnectorReady=Unknown -> ready false with its message', pick('c-unknown'), { ready: false, message: 'Waiting' });
   check('ConnectorReady=True without message -> ready true, no message', pick('c-nomsg'), { ready: true });
