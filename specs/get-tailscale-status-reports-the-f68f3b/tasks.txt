@@ -1,0 +1,2 @@
+T1: In src/tools/tailscale.ts, read the Connector's ConnectorReady condition instead of Ready; report ready true/false from its status with its message, and ready null with message "ConnectorReady condition missing" when absent.
+T2: Add src/__tests__/tailscale.test.ts with a mocked Kubernetes API covering ConnectorReady True, ConnectorReady False, and no ConnectorReady condition.
