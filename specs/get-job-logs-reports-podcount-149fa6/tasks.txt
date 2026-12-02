@@ -1,0 +1,3 @@
+T1: In src/tools/backups.ts, make get_job_logs read the Job first (BatchV1Api.readNamespacedJob): return NOT_FOUND via notFoundError on a 404, k8sError on any other failure, and otherwise add jobExists and a jobStatus object to the response while leaving namespace, job, podCount and pods unchanged.
+T2: In src/tools/backups.ts, add podsDeleted: true to the get_job_logs response only when the Job exists, podCount is 0, and the Job has succeeded > 0 or failed > 0.
+T3: Add src/__tests__/job-logs.test.ts with a mocked Kubernetes API covering: failed Job with no pods, Job with pods (unchanged pods output), Job not found, and a non-404 read error.

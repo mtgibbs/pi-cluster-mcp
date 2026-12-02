@@ -1,6 +1,6 @@
 import type { Tool } from './index.js';
 import { getKubeConfig, getCoreApi } from '../clients/kubernetes.js';
-import { validationError, k8sError, notAllowedError, alreadyRunningError } from '../utils/errors.js';
+import { validationError, k8sError, notAllowedError, alreadyRunningError, notFoundError } from '../utils/errors.js';
 import * as k8s from '@kubernetes/client-node';
 
 const DNS_1123_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
@@ -255,11 +255,40 @@ const getCronjobDetails: Tool = {
   },
 };
 
+function isK8sNotFound(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const asRecord = err as Record<string, unknown>;
+  return asRecord.statusCode === 404
+    || (typeof asRecord.response === 'object' && asRecord.response !== null
+        && (asRecord.response as Record<string, unknown>).statusCode === 404);
+}
+
+function describeJobStatus(job: k8s.V1Job): Record<string, unknown> {
+  const status = job.status ?? {};
+  const jobStatus: Record<string, unknown> = {
+    name: job.metadata?.name,
+    creationTimestamp: job.metadata?.creationTimestamp,
+    succeeded: status.succeeded ?? 0,
+    failed: status.failed ?? 0,
+  };
+  if (status.startTime !== undefined) jobStatus.startTime = status.startTime;
+  if (status.completionTime !== undefined) jobStatus.completionTime = status.completionTime;
+  jobStatus.conditions = (status.conditions ?? []).map((c) => {
+    const condition: Record<string, unknown> = { type: c.type, status: c.status };
+    if (c.reason !== undefined) condition.reason = c.reason;
+    if (c.message !== undefined) condition.message = c.message;
+    return condition;
+  });
+  jobStatus.ttlSecondsAfterFinished = job.spec?.ttlSecondsAfterFinished ?? null;
+  jobStatus.ownerCronJob = job.metadata?.ownerReferences?.find((o) => o.kind === 'CronJob')?.name ?? null;
+  return jobStatus;
+}
+
 const getJobLogs: Tool = {
   name: 'get_job_logs',
   role: 'cluster-ops',
   readOnly: true,
-  description: 'Get logs from all pods belonging to a specific Job. Useful for checking backup job output or debugging failed jobs.',
+  description: 'Get logs from all pods belonging to a specific Job. Useful for checking backup job output or debugging failed jobs. Reports whether the Job exists and whether its pods have been deleted, so an empty pod list is not confused with a missing Job.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -282,6 +311,16 @@ const getJobLogs: Tool = {
     }
 
     try {
+      const batchApi = getKubeConfig().makeApiClient(k8s.BatchV1Api);
+      let job: k8s.V1Job;
+      try {
+        const jobResp = await batchApi.readNamespacedJob(jobName, namespace);
+        job = jobResp.body;
+      } catch (err) {
+        if (isK8sNotFound(err)) return notFoundError(`Job ${namespace}/${jobName}`);
+        throw err;
+      }
+
       const api = getCoreApi();
       const podsResp = await api.listNamespacedPod(namespace, undefined, undefined, undefined, undefined, `job-name=${jobName}`);
       const pods = podsResp.body.items;
@@ -307,12 +346,22 @@ const getJobLogs: Tool = {
         })
       );
 
-      return {
+      const succeeded = job.status?.succeeded ?? 0;
+      const failed = job.status?.failed ?? 0;
+      const result: Record<string, unknown> = {
         namespace,
         job: jobName,
+        jobExists: true,
         podCount: pods.length,
         pods: podLogs,
+        jobStatus: describeJobStatus(job),
       };
+      // Only claim cleanup happened for a Job that finished: an active Job with no pods may
+      // simply not have created them yet.
+      if (pods.length === 0 && (succeeded > 0 || failed > 0)) {
+        result.podsDeleted = true;
+      }
+      return result;
     } catch (error) {
       return k8sError(error);
     }
