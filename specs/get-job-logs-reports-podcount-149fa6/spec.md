@@ -10,7 +10,7 @@
 4. Any other failure reading the Job (non-404) returns `k8sError(...)` (`code: "K8S_ERROR"`), never `NOT_FOUND`.
 
 ## 3. Entities · [E]
-`jobStatus` (built from the `V1Job` returned by `readNamespacedJob`; values passed through unchanged, no date reformatting):
+`jobStatus` (built from the `V1Job` returned by `readNamespacedJob`; timestamps are copied as the client returns them (a `Date` from the real client, a string in tests); the result is compared after JSON serialisation, where both are the same ISO-8601 string):
 - `name`: `metadata.name`
 - `creationTimestamp`: `metadata.creationTimestamp`
 - `succeeded`: `status.succeeded ?? 0`
@@ -58,22 +58,16 @@ Mirrors `tasks.txt` (T1 Job read + `jobExists`/`jobStatus`/not-found; T2 `podsDe
 
 ## 11. Verification
 The factory already runs `npm ci`, lint, typecheck, the full `npm test` and build before `verify.sh`. `verify.sh` runs the real `get_job_logs` handler through the tool registry with `BatchV1Api.readNamespacedJob`, `CoreV1Api.listNamespacedPod` and `readNamespacedPodLog` stubbed on the prototypes, and compares whole objects (keys sorted, so key order is irrelevant):
-1. Failed Job (`failed: 3`, `succeeded: 0`, `ttlSecondsAfterFinished: 86400`, CronJob owner `import-resolver`, `Failed`/`BackoffLimitExceeded` condition, no `completionTime`), no pods → exactly `{namespace, job, jobExists: true, jobStatus: {...}, podCount: 0, pods: [], podsDeleted: true}`.
-2. Succeeded Job (`succeeded: 1`, `completionTime` set, no TTL, no owner → `null`s) with one pod → exactly `{namespace, job, jobExists: true, jobStatus, podCount: 1, pods: [{pod, phase: "Succeeded", logs: "...done."}]}`; the pod list call got selector `job-name=<job>` and the log call got `lines` = 100.
+1. Failed Job (with `Date` objects for creationTimestamp/startTime; `failed: 3`, `succeeded: 0`, `ttlSecondsAfterFinished: 86400`, CronJob owner `import-resolver`, `Failed`/`BackoffLimitExceeded` condition, no `completionTime`), no pods → exactly `{namespace, job, jobExists: true, jobStatus: {...}, podCount: 0, pods: [], podsDeleted: true}`.
+2. Succeeded Job (`succeeded: 1`, `completionTime` set, no TTL, no owner → `null`s) with one pod → exactly `{namespace, job, jobExists: true, jobStatus, podCount: 1, pods: [{pod, phase: "Succeeded", logs: "...done."}]}`; the pod list call got selector `job-name=<job>` as its 6th argument (index 5) and the log call got `lines` = 100.
 3. Job with two pods (Failed pod whose log read throws, Succeeded pod) → `podCount: 2`, pods in listed order, the throwing one has `logs: "(error: boom)"`, no `podsDeleted`.
 4. Succeeded Job (`succeeded: 2`), no pods → `podsDeleted: true`, `jobStatus.succeeded === 2`.
-5. Active Job (no succeeded/failed), no pods → `podCount: 0`, `jobExists: true`, no `podsDeleted` key (negative-shape assertion).
+5. Active Job (no succeeded/failed), no pods → exactly `{namespace, job, jobExists: true, podCount: 0, pods: [], jobStatus: {name, creationTimestamp, succeeded: 0, failed: 0, conditions: [], ttlSecondsAfterFinished: null, ownerCronJob: null}}`, and a separate negative-shape assertion that `podsDeleted` is absent.
 6. Job read throws an `HttpError` with status 404 → exactly `{error: true, code: "NOT_FOUND", message: "Job media/gone-job not found"}`; the result has no `podCount` key.
 7. Job read throws status 500 → `code === "K8S_ERROR"`.
 Each fails on today's tree (no job read, no new fields). It then runs `npx vitest run src/__tests__/job-logs.test.ts` as extra evidence.
 
-New test file `src/__tests__/job-logs.test.ts`, test titles:
-- `reports the Job and podsDeleted when a failed Job has no pods`
-- `leaves pods output unchanged and omits podsDeleted when pods exist`
-- `reports podsDeleted for a succeeded Job whose pods are gone`
-- `does not claim podsDeleted for a Job with no succeeded or failed count`
-- `returns NOT_FOUND when the Job does not exist`
-- `returns K8S_ERROR when reading the Job fails for another reason`
+The implementer also adds `src/__tests__/job-logs.test.ts` covering the same seven situations (mocked Kubernetes client, style of `tailscale.test.ts`); `verify.sh` runs it as extra evidence only. The behavioural proof is checks 1-7, not test titles.
 
 ## 12. Open questions
 None.

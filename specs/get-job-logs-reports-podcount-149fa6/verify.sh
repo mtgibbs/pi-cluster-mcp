@@ -5,6 +5,7 @@ ROOT="$(pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# Date fixtures check that timestamps survive as the same instant (compared as ISO strings).
 # Runs the real get_job_logs handler; only the three Kubernetes API calls it makes are stubbed
 # (on the client classes' prototypes), so the handler's own mapping code is what is tested.
 cat > "$TMP/check.ts" <<TS
@@ -13,9 +14,9 @@ import { tools } from '$ROOT/src/tools/index.js';
 
 const jobs: Record<string, any> = {
   'import-resolver-29889210': {
-    metadata: { name: 'import-resolver-29889210', creationTimestamp: '2026-11-17T08:00:00Z', ownerReferences: [{ kind: 'Other', name: 'x' }, { kind: 'CronJob', name: 'import-resolver' }] },
+    metadata: { name: 'import-resolver-29889210', creationTimestamp: new Date('2026-11-17T08:00:00Z'), ownerReferences: [{ kind: 'Other', name: 'x' }, { kind: 'CronJob', name: 'import-resolver' }] },
     spec: { ttlSecondsAfterFinished: 86400 },
-    status: { failed: 3, startTime: '2026-11-17T08:00:05Z', conditions: [{ type: 'Failed', status: 'True', reason: 'BackoffLimitExceeded', message: 'Job has reached the specified backoff limit', lastProbeTime: 'ignored' }] },
+    status: { failed: 3, startTime: new Date('2026-11-17T08:00:05Z'), conditions: [{ type: 'Failed', status: 'True', reason: 'BackoffLimitExceeded', message: 'Job has reached the specified backoff limit', lastProbeTime: 'ignored' }] },
   },
   'import-resolver-29936910': {
     metadata: { name: 'import-resolver-29936910', creationTimestamp: '2026-12-01T08:00:00Z' },
@@ -41,7 +42,7 @@ const logArgs: unknown[][] = [];
 };
 (k8s.CoreV1Api.prototype as any).listNamespacedPod = async (...a: unknown[]) => {
   listArgs.push(a);
-  const sel = String(a[4]).replace('job-name=', '');
+  const sel = String(a[5]).replace('job-name=', '');
   return { body: { items: podsByJob[sel] ?? [] } };
 };
 (k8s.CoreV1Api.prototype as any).readNamespacedPodLog = async (...a: unknown[]) => {
@@ -50,7 +51,7 @@ const logArgs: unknown[][] = [];
   return { body: logs[String(a[0])] };
 };
 
-const canon = (v: any): any => Array.isArray(v) ? v.map(canon)
+const canon = (v: any): any => v instanceof Date ? v.toISOString() : Array.isArray(v) ? v.map(canon)
   : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, canon(v[k])])) : v;
 const j = (a: unknown) => JSON.stringify(canon(a));
 let bad = 0;
@@ -88,7 +89,7 @@ async function main() {
     },
   });
   check('Job with a pod: no podsDeleted key', 'podsDeleted' in out, false);
-  check('pod list uses the job-name selector, log read uses lines=100', [listArgs.map((a) => [a[0], a[4]]), logArgs.map((a) => [a[0], a[1], a[9]])],
+  check('pod list uses the job-name selector, log read uses lines=100', [listArgs.map((a) => [a[0], a[5]]), logArgs.map((a) => [a[0], a[1], a[9]])],
     [[['media', 'job-name=import-resolver-29936910']], [['import-resolver-29936910-79khg', 'media', 100]]]);
 
   out = await call('mixed-job');
@@ -101,7 +102,11 @@ async function main() {
     [0, [], true, true, 2, 0, 60]);
 
   out = await call('fresh-job');
-  check('Job with no succeeded/failed and no pods: no podsDeleted claim', [out.podCount, out.pods, out.jobExists, 'podsDeleted' in out, out.jobStatus.conditions], [0, [], true, false, []]);
+  check('Job with no succeeded/failed and no pods: exact response, no podsDeleted', out, {
+    namespace: 'media', job: 'fresh-job', jobExists: true, podCount: 0, pods: [],
+    jobStatus: { name: 'fresh-job', creationTimestamp: '2026-12-01T11:00:00Z', succeeded: 0, failed: 0, conditions: [], ttlSecondsAfterFinished: null, ownerCronJob: null },
+  });
+  check('fresh Job: no podsDeleted key', 'podsDeleted' in out, false);
 
   out = await call('gone-job');
   check('404 on the Job read -> NOT_FOUND, exact shape', out, { error: true, code: 'NOT_FOUND', message: 'Job media/gone-job not found' });
