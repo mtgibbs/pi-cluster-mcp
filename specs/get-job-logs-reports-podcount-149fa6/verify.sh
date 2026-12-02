@@ -5,7 +5,7 @@ ROOT="$(pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Date fixtures check that timestamps survive as the same instant (compared as ISO strings).
+# Date fixtures are compared as toISOString() output (with milliseconds, e.g. 2026-11-17T08:00:00.000Z); string fixtures as given.
 # Runs the real get_job_logs handler; only the three Kubernetes API calls it makes are stubbed
 # (on the client classes' prototypes), so the handler's own mapping code is what is tested.
 cat > "$TMP/check.ts" <<TS
@@ -69,8 +69,8 @@ async function main() {
   check('failed Job with deleted pods: jobExists, jobStatus, podsDeleted', out, {
     namespace: 'media', job: 'import-resolver-29889210', jobExists: true, podCount: 0, pods: [], podsDeleted: true,
     jobStatus: {
-      name: 'import-resolver-29889210', creationTimestamp: '2026-11-17T08:00:00Z', succeeded: 0, failed: 3,
-      startTime: '2026-11-17T08:00:05Z',
+      name: 'import-resolver-29889210', creationTimestamp: '2026-11-17T08:00:00.000Z', succeeded: 0, failed: 3,
+      startTime: '2026-11-17T08:00:05.000Z',
       conditions: [{ type: 'Failed', status: 'True', reason: 'BackoffLimitExceeded', message: 'Job has reached the specified backoff limit' }],
       ttlSecondsAfterFinished: 86400, ownerCronJob: 'import-resolver',
     },
@@ -122,8 +122,6 @@ TS
 
 fails=0
 npx tsx "$TMP/check.ts" || fails=$((fails+1))
-
-if npx vitest run src/__tests__/job-logs.test.ts; then echo "PASS: src/__tests__/job-logs.test.ts passes"; else echo "FAIL: src/__tests__/job-logs.test.ts missing or failing"; fails=$((fails+1)); fi
 
 if [ "$fails" -ne 0 ]; then echo "verify: FAILED"; exit 1; fi
 echo "verify: all checks passed"

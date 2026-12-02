@@ -10,7 +10,7 @@
 4. Any other failure reading the Job (non-404) returns `k8sError(...)` (`code: "K8S_ERROR"`), never `NOT_FOUND`.
 
 ## 3. Entities · [E]
-`jobStatus` (built from the `V1Job` returned by `readNamespacedJob`; timestamps are copied as the client returns them (a `Date` from the real client, a string in tests); the result is compared after JSON serialisation, where both are the same ISO-8601 string):
+`jobStatus` (built from the `V1Job` returned by `readNamespacedJob`; timestamps are copied as the client returns them: a `Date` from the real client, a string if the fixture is a string. `verify.sh` converts `Date` values with `toISOString()` before comparing, so a `Date` fixture `2026-11-17T08:00:00Z` is expected as `2026-11-17T08:00:00.000Z`, and a string fixture as the same string):
 - `name`: `metadata.name`
 - `creationTimestamp`: `metadata.creationTimestamp`
 - `succeeded`: `status.succeeded ?? 0`
@@ -65,9 +65,9 @@ The factory already runs `npm ci`, lint, typecheck, the full `npm test` and buil
 5. Active Job (no succeeded/failed), no pods → exactly `{namespace, job, jobExists: true, podCount: 0, pods: [], jobStatus: {name, creationTimestamp, succeeded: 0, failed: 0, conditions: [], ttlSecondsAfterFinished: null, ownerCronJob: null}}`, and a separate negative-shape assertion that `podsDeleted` is absent.
 6. Job read throws an `HttpError` with status 404 → exactly `{error: true, code: "NOT_FOUND", message: "Job media/gone-job not found"}`; the result has no `podCount` key.
 7. Job read throws status 500 → `code === "K8S_ERROR"`.
-Each fails on today's tree (no job read, no new fields). It then runs `npx vitest run src/__tests__/job-logs.test.ts` as extra evidence.
+Each fails on today's tree (no job read, no new fields).
 
-The implementer also adds `src/__tests__/job-logs.test.ts` covering the same seven situations (mocked Kubernetes client, style of `tailscale.test.ts`); `verify.sh` runs it as extra evidence only. The behavioural proof is checks 1-7, not test titles.
+The implementer also adds `src/__tests__/job-logs.test.ts` (mocked Kubernetes client, style of `tailscale.test.ts`) as ordinary regression tests. It is run by `npm test` in the factory; `verify.sh` does not run or inspect it, and no particular coverage is required of it. The behavioural proof is checks 1-7.
 
 ## 12. Open questions
 None.
