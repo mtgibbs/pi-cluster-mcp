@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/mtgibbs/pi-cluster-mcp/compare/homelab-mcp-v0.2.1...homelab-mcp-v0.2.2) (2026-12-02)
+
+
+### Documentation
+
+* **design:** split the homelab MCP into roles ([#61](https://github.com/mtgibbs/pi-cluster-mcp/issues/61)) ([9036ccb](https://github.com/mtgibbs/pi-cluster-mcp/commit/9036ccbb5ae2cccfbb96cb9c878e8cbd6e50c5ab))
+
 ## [0.2.1](https://github.com/mtgibbs/pi-cluster-mcp/compare/homelab-mcp-v0.2.0...homelab-mcp-v0.2.1) (2026-11-04)
 
 
