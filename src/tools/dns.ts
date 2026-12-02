@@ -1,5 +1,6 @@
 import type { Tool } from './index.js';
-import { listPods, execInPod, getReadyPod, readPodLog } from '../clients/kubernetes.js';
+import { listPods, getReadyPod, readPodLog } from '../clients/kubernetes.js';
+import { execInPod } from '../clients/kubernetes-exec.js';
 import { getFullStats, getMessages, updateGravity, getWhitelist, getRecentQueries } from '../clients/pihole.js';
 import { k8sError, notFoundError, rateLimitedError } from '../utils/errors.js';
 

@@ -5,6 +5,7 @@ import express from 'express';
 import { createServer } from './server.js';
 import { parseRoles } from './tools/index.js';
 import { requireAuth, type AuthScope } from './auth.js';
+import { checkRoleEnv } from './roles.js';
 
 const transport = process.env.MCP_TRANSPORT || 'stdio';
 const port = parseInt(process.env.MCP_PORT || '3000', 10);
@@ -12,6 +13,8 @@ const port = parseInt(process.env.MCP_PORT || '3000', 10);
 async function main(): Promise<void> {
   // Validate MCP_ROLES before anything starts: an unknown role means the server refuses to run.
   const roles = parseRoles(process.env.MCP_ROLES);
+  // Only the active roles' credentials are required; with MCP_ROLES set, a missing one stops startup.
+  checkRoleEnv(process.env.MCP_ROLES, roles, process.env);
 
   if (transport === 'stdio') {
     const server = createServer('full', roles);

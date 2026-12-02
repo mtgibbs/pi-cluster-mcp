@@ -1,3 +1,9 @@
+import type { ClientEnv } from '../utils/client-env.js';
+
+// Env vars this client reads. A required group is satisfied by any one of its names; the startup
+// check (src/roles.ts) enforces the groups of the clients the active roles use.
+export const ENV: ClientEnv = { required: [['SONARR_API_KEY']], optional: ['SONARR_URL'] };
+
 // Sonarr v3 API client
 // API docs: https://sonarr.tv/docs/api/
 

@@ -1,7 +1,7 @@
 # Design: split the homelab MCP into roles
 
 **Date**: 2026-11-30
-**Status**: Design, unimplemented. Built in steps by the factory (pi-cluster `factory/`), one request per step.
+**Status**: Steps 1, 2 and 4 done; step 3 dropped (2026-12-02). Steps 5–7 open.
 **Context**: one server, 50 tools, every credential in one pod. Any caller with the full key holds all of it.
 
 ---
@@ -26,10 +26,10 @@ Every tool belongs to exactly one role. (W) = not `readOnly`.
 |---|---|---|
 | **cluster-ops** (15) | `get_cluster_health`, `restart_deployment` (W), `describe_resource`, `get_pod_logs`, `get_flux_status`, `reconcile_flux` (W), `get_certificate_status`, `get_secrets_status`, `refresh_secret` (W), `get_ingress_status`, `get_pvcs`, `get_backup_status`, `trigger_backup` (W), `get_cronjob_details`, `get_job_logs` | Kubernetes SA with today's `mcp-homelab` ClusterRole (no exec) |
 | **network-debug** (12) | `get_node_networking`, `get_iptables_rules`, `get_conntrack_entries`, `curl_ingress`, `test_pod_connectivity`, `get_dns_status`, `test_dns_query`, `update_pihole_gravity` (W), `get_pihole_whitelist`, `get_pihole_queries`, `diagnose_dns`, `get_tailscale_status` | Kubernetes SA with the `mcp-homelab-debug-agent-exec` and `mcp-homelab-pihole-exec` Roles (exec into a privileged `hostNetwork` pod on every node); Pi-hole password/token. **Highest privilege.** |
-| **media** (18) | `get_quality_profile`, `reject_and_search` (W), `get_subtitle_status`, `get_subtitle_history`, `search_subtitles` (W), `get_radarr_queue`, `get_radarr_history`, `search_radarr_movie` (W), `get_sonarr_queue`, `get_sonarr_history`, `search_sonarr_episode` (W), `get_sabnzbd_queue`, `get_sabnzbd_history`, `retry_sabnzbd_download` (W), `pause_resume_sabnzbd` (W), `get_media_status`, `fix_jellyfin_metadata` (W), `touch_nas_path` (W) | Sonarr, Radarr, Bazarr, SABnzbd, Jellyfin, Immich keys; read pods in the media namespaces (`get_media_status`); the `mcp-homelab-jellyfin-exec` Role (`fix_jellyfin_metadata`, to be confirmed in step 2) |
+| **media** (18) | `get_quality_profile`, `reject_and_search` (W), `get_subtitle_status`, `get_subtitle_history`, `search_subtitles` (W), `get_radarr_queue`, `get_radarr_history`, `search_radarr_movie` (W), `get_sonarr_queue`, `get_sonarr_history`, `search_sonarr_episode` (W), `get_sabnzbd_queue`, `get_sabnzbd_history`, `retry_sabnzbd_download` (W), `pause_resume_sabnzbd` (W), `get_media_status`, `fix_jellyfin_metadata` (W), `touch_nas_path` (W) | Sonarr, Radarr, Bazarr, SABnzbd, Jellyfin, Immich keys; read pods in the media namespaces (`get_media_status`); optional NAS SSH settings (`touch_nas_path`). No exec: `fix_jellyfin_metadata` uses the Jellyfin HTTP API (see §6) |
 | **household** (5) | `get_mealie_status`, `search_mealie_recipes`, `get_mealie_recipe`, `import_mealie_recipe_url` (W), `parse_mealie_recipe_ingredients` (W) | Mealie token |
 
-The exact Kubernetes permissions each role needs are an output of step 2, not a guess made here.
+The exact credentials and Kubernetes permissions each role needs are in §6, the output of step 2.
 
 ## 3. Shape: one image, several deployments
 
@@ -72,9 +72,9 @@ steps 6–7 are pi-cluster manifests and go through pi-cluster PRs, not the fact
    `NAS_HOST`, `NAS_USER` or `NAS_PRIVATE_KEY`, and `NAS_ALLOWED_PATHS` still names Synology
    `/volume1/...` paths, from before storage moved to the QNAP. Remove the tool, `clients/synology.ts`,
    `node-ssh` and the `NAS_*` env; drop `getAllowedPaths` from `media.ts`.
-   *Verify:* tool count 49; nothing imports `node-ssh`; the write-tool list loses `touch_nas_path`.
-   **Needs a person's yes before it is sent.** If NAS touching is still wanted, it comes back later as a
-   new, QNAP-correct design, not a fix to this one.
+   **Dropped 2026-12-02:** the Synology is coming back as a storage option, so the tool and client stay
+   in `media`. Step 2 makes every `NAS_*` variable optional: a media server starts without them and
+   `touch_nas_path` reports the missing setting when called.
 4. **Defects in place.** `get_subtitle_history` (Bazarr answers HTML; factory request already sent
    2026-11-30) and `get_tailscale_status` (connector `ready: false` while its pod is Ready and its routes
    are active). One request each.
@@ -100,3 +100,41 @@ steps 6–7 are pi-cluster manifests and go through pi-cluster PRs, not the fact
 - **Factory accept rules.** pi-cluster's `accepts` list (`mcp-homelab/McpTool/<tool>`) is applied only
   where n8n routes *agent* plans; the intake does not check it, so person-made requests for steps 1–5
   need no change there.
+
+## 6. Role → credentials → Kubernetes permissions (step 2 output)
+
+How it is enforced in code:
+
+- Every module in `src/clients/` exports `ENV` (`required` groups, any one name of a group satisfies
+  it, and `optional` names). A test checks the declaration equals the `process.env.*` names the module
+  reads.
+- `src/roles.ts` `ROLE_CLIENTS` lists, per role, the client modules its tool modules reach.
+  `src/__tests__/role-boundaries.test.ts` walks each `src/tools/*.ts` module's imports transitively
+  (any depth; `import type` / `export type` statements are erased by tsc and do not count; mixed,
+  side-effect, re-export and dynamic imports do) and fails if a module reaches a client outside its
+  role's list, reaches another role's tool module, or if a role's list holds a client none of its
+  modules reach.
+- Kubernetes exec lives in its own client, `clients/kubernetes-exec.ts`, so "no exec" is a checkable
+  property of a role. `kubernetes.ts` holds only the read and patch helpers.
+- At startup, `checkRoleEnv` requires the active roles' `required` groups. With `MCP_ROLES` set, a gap
+  stops the server; with it unset (the all-roles deployment) a gap is only logged, as before.
+
+| Role | Clients | Required env | Optional env | Kubernetes permissions |
+|---|---|---|---|---|
+| **cluster-ops** | kubernetes | — | `KUBERNETES_SERVICE_HOST` | Today's `mcp-homelab` ClusterRole without `tailscale.com/connectors`. No exec Role. |
+| **network-debug** | kubernetes, kubernetes-exec, pihole | `PIHOLE_API_TOKEN` or `PIHOLE_PASSWORD` | `PIHOLE_URL` | get/list pods in `pihole`, `mcp-homelab` (debug agent) and `tailscale`; get `pods/log` in `pihole`; list nodes (node-name validation); get/list `tailscale.com/connectors`. Exec Roles `mcp-homelab-debug-agent-exec` (ns `mcp-homelab`) and `mcp-homelab-pihole-exec` (ns `pihole`). |
+| **media** | kubernetes, jellyfin, immich, bazarr, sonarr, radarr, sabnzbd, synology | `JELLYFIN_API_KEY`, `IMMICH_API_KEY`, `BAZARR_API_KEY`, `SONARR_API_KEY`, `RADARR_API_KEY`, `SABNZBD_API_KEY` | `*_URL` for each; `NAS_HOST`, `NAS_USER`, `NAS_PRIVATE_KEY`, `NAS_ALLOWED_PATHS` | list pods in `jellyfin` and `immich` (`get_media_status`). No exec Role. |
+| **household** | mealie | `MEALIE_API_TOKEN` | `MEALIE_URL`, `MEALIE_PUBLIC_URL`, `MEALIE_GROUP_SLUG` | None: no service-account token needed (`automountServiceAccountToken: false`). |
+
+Every role also needs its own `MCP_API_KEY` (and optionally `MCP_READONLY_API_KEY`).
+
+Exec Roles in `k8s/debug-agent-role.yaml` (pinned by `EXEC_ROLES` in `src/roles.ts` and its test):
+
+| Exec Role | Used by |
+|---|---|
+| `mcp-homelab-debug-agent-exec` | network-debug (`utils/debug-agent.ts`: node networking, iptables, conntrack, `curl_ingress`, `test_pod_connectivity`) |
+| `mcp-homelab-pihole-exec` | network-debug (`tools/dns.ts`: `test_dns_query`, `diagnose_dns`) |
+| `mcp-homelab-jellyfin-exec` | **nobody**: drop it in step 6 |
+
+The Kubernetes column is read from the code (which namespaces and resources each role's tools call),
+not generated; step 6 should confirm it against `kubectl auth can-i` on each new service account.

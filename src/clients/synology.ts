@@ -1,5 +1,11 @@
 import { posix } from 'node:path';
 import { NodeSSH } from 'node-ssh';
+import type { ClientEnv } from '../utils/client-env.js';
+
+// Env vars this client reads. A required group is satisfied by any one of its names; the startup
+// check (src/roles.ts) enforces the groups of the clients the active roles use.
+// All optional: touch_nas_path reports the missing setting when called.
+export const ENV: ClientEnv = { required: [], optional: ['NAS_HOST', 'NAS_USER', 'NAS_PRIVATE_KEY', 'NAS_ALLOWED_PATHS'] };
 
 const NAS_HOST = process.env.NAS_HOST;
 const NAS_USER = process.env.NAS_USER;

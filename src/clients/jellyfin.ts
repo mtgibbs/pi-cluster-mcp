@@ -1,3 +1,9 @@
+import type { ClientEnv } from '../utils/client-env.js';
+
+// Env vars this client reads. A required group is satisfied by any one of its names; the startup
+// check (src/roles.ts) enforces the groups of the clients the active roles use.
+export const ENV: ClientEnv = { required: [['JELLYFIN_API_KEY']], optional: ['JELLYFIN_URL'] };
+
 const JELLYFIN_URL = process.env.JELLYFIN_URL || 'http://jellyfin.jellyfin.svc.cluster.local:8096';
 const JELLYFIN_API_KEY = process.env.JELLYFIN_API_KEY;
 

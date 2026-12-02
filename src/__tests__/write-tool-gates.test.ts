@@ -22,10 +22,11 @@ vi.mock('../clients/kubernetes.js', () => ({
   getCoreApi: (): unknown => ({}),
   getKubeConfig: (): unknown => ({ makeApiClient: (): unknown => ({}) }),
   listPods: vi.fn(),
-  execInPod: vi.fn(),
   getReadyPod: vi.fn(),
   readPodLog: vi.fn(),
 }));
+
+vi.mock('../clients/kubernetes-exec.js', () => ({ execInPod: vi.fn() }));
 
 const refreshItemMetadata = vi.fn();
 vi.mock('../clients/jellyfin.js', () => ({
