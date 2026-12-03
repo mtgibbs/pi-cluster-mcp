@@ -15,7 +15,7 @@
 - `getServerStats`, `getServerInfo`, `getServerVersion`, `getImmichStats`, type `ImmichStats` (all unchanged in name and shape).
 
 ## 4. Approach · [A]
-Edit three path strings and the default port in `src/clients/immich.ts`. The client keeps reading `photos`, `videos`, `diskSize`, `diskUse`, `diskAvailable`, `diskUsagePercentage` and `major`/`minor`/`patch`. **Unverified assumption:** these names are taken from Immich's published API schema; the evidence only observed the v2 `/api/server/version` body (200). The v2 statistics and storage routes were probed unauthenticated (401), so their bodies were never seen, and no rename is known. The unit fixtures reuse these names, so they cannot detect a rename; only the live check in outcome 5 can. If that check shows missing photos/videos/storage values, the fix is to map the renamed field to the existing `ImmichStats` field in `src/clients/immich.ts`. Rejected: setting `IMMICH_URL` in `k8s/` (the default is wrong and the idea scopes the change to the client); adding a v1 fallback (not asked for).
+Edit three path strings and the default port in `src/clients/immich.ts`. The client keeps reading `photos`, `videos`, `diskSize`, `diskUse`, `diskAvailable`, `diskUsagePercentage` and `major`/`minor`/`patch`. **Unverified assumption:** these names are taken from Immich's published API schema; the evidence only observed the v2 `/api/server/version` body (200). The v2 statistics and storage routes were probed unauthenticated (401), so their bodies were never seen, and no rename is known. The unit fixtures reuse these names, so they cannot detect a rename; only the live check in outcome 5 can. Rejected: setting `IMMICH_URL` in `k8s/` (the default is wrong and the idea scopes the change to the client); adding a v1 fallback (not asked for).
 
 ## 5. Scope · [S]
 In scope: `src/clients/immich.ts`; new `src/__tests__/immich.test.ts`.
@@ -45,7 +45,7 @@ See `tasks.txt`:
 ## 11. Verification
 The factory runs `npm ci`, lint, typecheck, the full `npm test` and build before `verify.sh`; it does not repeat them.
 `verify.sh` runs the real `getImmichStats()` with global `fetch` mocked, in three separate processes (`default`: `IMMICH_URL` unset; `override`: `IMMICH_URL=http://example:9999`; `404`: all responses 404), `IMMICH_API_KEY=test-key`. Fixtures: statistics `photos 1234, videos 56`; storage `'916.2 GiB'`, `'321.5 GiB'`, `'594.7 GiB'`, `35.09`; version `2.7.5`. It compares the sorted requested URLs to the exact expected list (fails on today's tree: port 3001 and `/server-info`), the `x-api-key` values per request, and the whole `ImmichStats` object (`totalAssets` 1290). The 404 mode checks a throw whose message contains 404.
-`verify.sh` also runs `npx vitest run src/__tests__/immich.test.ts`, which fails if the file is missing (vitest finds no test file) or any test in it fails; this is extra evidence, the behavioural checks above are the proof. The new test file `src/__tests__/immich.test.ts` has titles: "requests the v2 server URLs on port 2283 by default with x-api-key", "returns ImmichStats mapped from v2 response bodies", "honours IMMICH_URL override", "surfaces a 404 as an error".
+`verify.sh` also runs `npx vitest run src/__tests__/immich.test.ts`, which fails if the file is missing or any test in it fails. The tests in that file (default URLs with `x-api-key`, mapped `ImmichStats`, `IMMICH_URL` override, 404 surfaces as an error) are supporting evidence only; the behavioural checks above are the proof and do not depend on test titles.
 
 ## 12. Open questions
 None.
