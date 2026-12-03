@@ -136,8 +136,8 @@ const testDnsQuery: Tool = {
       };
     }
 
-    // Validate domain (basic check)
-    if (!/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/.test(domain)) {
+    // Validate domain (basic check). Check the type first: RegExp.test coerces 42 or null to a string.
+    if (typeof domain !== 'string' || !/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/.test(domain)) {
       return {
         error: true,
         code: 'INVALID_DOMAIN',
@@ -324,8 +324,8 @@ const diagnoseDns: Tool = {
       };
     }
 
-    // Validate domain format
-    if (!/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/.test(domain)) {
+    // Validate domain format. Check the type first: RegExp.test coerces 42 or null to a string.
+    if (typeof domain !== 'string' || !/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/.test(domain)) {
       return {
         error: true,
         code: 'INVALID_DOMAIN',
