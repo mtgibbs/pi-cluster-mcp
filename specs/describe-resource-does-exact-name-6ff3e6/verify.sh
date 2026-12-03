@@ -47,6 +47,14 @@ async function main() {
   check('describe pod by prefix returns the matching pod', [out.error, out.name, reads], [undefined, 'kube-prometheus-kube-state-metrics-bd86b986b-b6lsg', ['kube-prometheus-kube-state-metrics-bd86b986b-b6lsg']]);
 
   reads.length = 0;
+  out = await describe('immich', 'immich-server');
+  check('describe pod by multi-match prefix reads the first listed pod (not alphabetical, not error)', [out.error, out.name, reads], [undefined, 'immich-server-78fd555df4-82rsz', ['immich-server-78fd555df4-82rsz']]);
+
+  reads.length = 0;
+  out = await describe('immich', 'server-78fd');
+  check('describe pod with mid-name (non-prefix) input does not match: K8S_ERROR, read as given', [out, reads], [{ error: true, code: 'K8S_ERROR', message: 'pods "server-78fd" not found' }, ['server-78fd']]);
+
+  reads.length = 0;
   out = await describe('web', 'web');
   check('describe pod prefers the exact name over a longer sibling', [out.name, reads], ['web', ['web']]);
 
@@ -78,6 +86,10 @@ async function main() {
   check('logs unmatched DNS input: read attempted as given, K8S_ERROR', [out, logReads], [{ error: true, code: 'K8S_ERROR', message: 'pods "zzz" not found' }, ['zzz']]);
 
   logReads.length = 0;
+  out = await logs('immich', 'server-78fd');
+  check('logs mid-name (non-prefix) input does not match: read as given, K8S_ERROR', [out, logReads], [{ error: true, code: 'K8S_ERROR', message: 'pods "server-78fd" not found' }, ['server-78fd']]);
+
+  logReads.length = 0;
   out = await logs('immich', 'zzz-');
   check('logs unmatched non-DNS input: NOT_FOUND, no read', [out, logReads], [{ error: true, code: 'NOT_FOUND', message: "Pod matching 'zzz-' in namespace 'immich' not found" }, []]);
 
@@ -89,5 +101,4 @@ TS
 rc=0
 npx tsx "$TMP/check.ts" || rc=1
 
-if npx vitest run src/__tests__/pod-name-match.test.ts >/dev/null 2>&1; then echo "PASS: src/__tests__/pod-name-match.test.ts passes"; else echo "FAIL: src/__tests__/pod-name-match.test.ts missing or failing"; rc=1; fi
 exit $rc

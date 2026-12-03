@@ -21,7 +21,7 @@ Option (a) from the idea: one shared exact-then-prefix helper used by both tools
 
 ## 5. Scope · [S]
 In scope: `src/clients/kubernetes.ts`, `src/tools/logs.ts`, `src/tools/resources.ts`, `src/__tests__/pod-name-match.test.ts`.
-Out of scope: other resource kinds (deployment, service, …) staying exact; a `matches` field on `describe_resource`; sorting or choosing "best" pod; new error codes; `get_job_logs`; name validation regexes; RBAC/`k8s/`; docs.
+Out of scope: editing tool parameter descriptions; other resource kinds (deployment, service, …) staying exact; a `matches` field on `describe_resource`; sorting or choosing "best" pod; new error codes; `get_job_logs`; name validation regexes; RBAC/`k8s/`; docs.
 
 ## 6. Prior facts · [S]
 - `src/tools/logs.ts`: lists pods, `find` first `startsWith` (non-DNS input) or exact-then-prefix (DNS input); returns `{namespace, pod, …, lineCount, truncated, logs}`.
@@ -44,14 +44,16 @@ See `tasks.txt` (T1–T4).
 - A3: If the name matches no pod by exact or prefix, then the system shall return the `K8S_ERROR` from `readNamespacedPod` as today (outcome 3).
 - A4: When `get_pod_logs` reads a pod, the system shall include `matchedPod` equal to the pod read and `matches` per outcome 4.
 - A5: When the prefix matches several pods, the system shall read the first in list order and report `matches` equal to the count (outcome 5).
+- A7: If the input only occurs mid-name (not as a prefix), then both tools shall not match it and shall behave as for an unmatched input (no substring matching).
 - A6: If a non-DNS-1123 input matches no pod, then `get_pod_logs` shall return `NOT_FOUND` as today (outcome 6).
 
 ## 11. Verification
 The factory has already run `npm ci`, lint, typecheck, the full `npm test` and build before `verify.sh`; `verify.sh` does not repeat them. `verify.sh` stubs `CoreV1Api.prototype.listNamespacedPod`, `readNamespacedPod`, `readNamespacedPodLog`, calls the real registered handlers, and compares whole outputs:
 - monitoring pods `[kube-prometheus-operator-7c9d-x1, kube-prometheus-kube-state-metrics-bd86b986b-b6lsg, grafana-1]`: describe prefix `kube-prometheus-kube-state-metrics` → `readNamespacedPod` called once with `kube-prometheus-kube-state-metrics-bd86b986b-b6lsg`; output `name` equals it (A1).
+- immich pods (below): describe `immich-server` (two prefix matches) → `readNamespacedPod` called once with `immich-server-78fd555df4-82rsz`, the first in list order (the alphabetically first, `immich-server-5c9d-aaaaa`, would fail); no error (A1). Describe `server-78fd` (occurs mid-name, not a prefix) → `K8S_ERROR` `pods "server-78fd" not found`, read called with `server-78fd` (A7).
 - pods `[web-abc, web]`: describe `web` → reads `web`, not `web-abc` (A2). Describe `nope` → `{error:true, code:'K8S_ERROR', message:'pods "nope" not found'}` (A3).
-- immich pods `[immich-server-78fd555df4-82rsz, immich-server-5c9d-aaaaa, immich-machine-learning-x]`: logs `immich-server` → `pod` and `matchedPod` `immich-server-78fd555df4-82rsz`, `matches: 2`, log read called with that pod (A4, A5). Logs `immich-server-` (non-DNS) → same, `matches: 2`. Logs with exact `immich-machine-learning-x` → `matches: 1`. Logs `web` with pods `[web-abc, web]` → `matchedPod: web`, `matches: 1`. Logs `ghost` (DNS; not listed, but the stubbed log read succeeds) → `matchedPod: ghost`, `matches: 0`. Logs `zzz` (DNS, unmatched) → log read attempted with `zzz` and the stub's 404 becomes `K8S_ERROR`. Logs `zzz-` → `NOT_FOUND` `Pod matching 'zzz-' in namespace 'immich' not found`, log read not called (A6).
-Each fails on today's tree (no `matchedPod`/`matches`; describe prefix errors). New vitest file `src/__tests__/pod-name-match.test.ts`, titles: `describe_resource resolves a pod-name prefix`, `describe_resource prefers the exact pod name over a longer sibling`, `describe_resource keeps the k8s error when nothing matches`, `get_pod_logs reports matchedPod and matches for a prefix`, `get_pod_logs reports matches 1 for an exact name`, `get_pod_logs still returns NOT_FOUND for an unmatched non-DNS input`. verify.sh also runs that file.
+- immich pods `[immich-server-78fd555df4-82rsz, immich-server-5c9d-aaaaa, immich-machine-learning-x]`: logs `immich-server` → `pod` and `matchedPod` `immich-server-78fd555df4-82rsz`, `matches: 2`, log read called with that pod (A4, A5). Logs `immich-server-` (non-DNS) → same, `matches: 2`. Logs with exact `immich-machine-learning-x` → `matches: 1`. Logs `web` with pods `[web-abc, web]` → `matchedPod: web`, `matches: 1`. Logs `ghost` (DNS; not listed, but the stubbed log read succeeds) → `matchedPod: ghost`, `matches: 0`. Logs `server-78fd` (mid-name) → `readNamespacedPodLog` called with `server-78fd` and `K8S_ERROR`, not a match (A7). Logs `zzz` (DNS, unmatched) → log read attempted with `zzz` and the stub's 404 becomes `K8S_ERROR`. Logs `zzz-` → `NOT_FOUND` `Pod matching 'zzz-' in namespace 'immich' not found`, log read not called (A6).
+Fail on today's tree: describe prefix and multi-match checks; every `matchedPod`/`matches` check. Regression guards that pass today and must keep passing: describe exact name, describe `nope` K8S_ERROR, describe/logs mid-name inputs, existing log fields, logs `zzz` K8S_ERROR, logs `zzz-` NOT_FOUND. The implementer's new tests live in `src/__tests__/pod-name-match.test.ts` and run under the factory's `npm test`; `verify.sh` does not read or run them, the behaviour checks above are the proof.
 
 ## 12. Open questions
 None.
