@@ -62,5 +62,11 @@ for mode in default override 404; do
   fi
 done
 
+if npx vitest run src/__tests__/immich.test.ts >"$TMP/vitest.log" 2>&1; then
+  echo "PASS: src/__tests__/immich.test.ts exists and passes"
+else
+  echo "FAIL: src/__tests__/immich.test.ts missing or failing"; tail -15 "$TMP/vitest.log"; rc=1
+fi
+
 if [ "$rc" -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "SOME CHECKS FAILED"; fi
 exit "$rc"
