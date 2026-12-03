@@ -275,10 +275,9 @@ async function getResourceDetail(kind: ResourceKind, namespace: string, name: st
       };
     }
     case 'pod': {
-      // Accept a pod-name prefix, the same way get_pod_logs does; exact names win. The name
-      // that reaches readNamespacedPod is either a pod name read back from the cluster, or the
-      // caller's input after the handler's name gate — the same gate logs.ts applies to its
-      // fall-through, so nothing the handler has not accepted reaches the sink.
+      // Accept a pod-name prefix, the same way get_pod_logs does; exact names win. The name that
+      // reaches readNamespacedPod is either a pod name read back from the cluster or the caller's
+      // input, which the handler's unchanged DNS-1123 name gate has already accepted.
       const resolved = await resolvePod(namespace, name);
       const resp = await coreApi.readNamespacedPod(resolved?.name ?? name, namespace);
       const p = resp.body;
@@ -370,13 +369,7 @@ const describeResource: Tool = {
     if (!DNS_1123_RE.test(namespace)) {
       return validationError('Invalid namespace. Must match DNS-1123 format (lowercase alphanumeric and hyphens)');
     }
-    // The base check is the one this handler always applied: a resource name is a DNS-1123
-    // label. Pod names are labels too, and the pod-name *prefixes* describe_resource now
-    // accepts in resolvePod's list are a label plus leading/trailing hyphens — the extra class
-    // checked here. It stays a strict subset of `[a-z0-9-]`, so the name that reaches a
-    // single-object read unlisted (when nothing matched) carries no path separator, whitespace,
-    // or shell metacharacter. Other kinds stay exact: an exact name is always a label.
-    if (name && !DNS_1123_RE.test(name) && !/^[-a-z0-9]+$/.test(name)) {
+    if (name && !DNS_1123_RE.test(name)) {
       return validationError('Invalid resource name. Must match DNS-1123 format (lowercase alphanumeric and hyphens)');
     }
 

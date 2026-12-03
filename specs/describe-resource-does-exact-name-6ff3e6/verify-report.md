@@ -29,6 +29,20 @@ Removed, so `resolvePod` is the plain exact-then-prefix helper spec §3 describe
 
 One check stays, because it is the handler's own pre-existing gate rather than the helper's: `describe_resource`'s resource-name check now also admits `^[-a-z0-9]+$` alongside `DNS_1123_RE`. That class is exactly what the `resolvePod` list accepts in `get_pod_logs` — a DNS-1123 label plus leading/trailing hyphens — and the helper itself validates nothing, as §5 requires. Without it, T3's prefix feature would be unreachable for the trailing-hyphen prefixes `get_pod_logs` already accepts (`immich-server-` → `VALIDATION_ERROR` instead of a match), and the name reaching `readNamespacedPod` unlisted would be unbounded. The accepted set stays a strict subset of `[a-z0-9-]`, so no path separator, whitespace, or shell metacharacter reaches a single-object read; every input the handler accepted before is still accepted, and nothing else is (`NGINX`, `foo_bar`, `ns/pod`, `pod;rm`, `$(id)` → `VALIDATION_ERROR` with no cluster call, verified above).
 
+## Conformance follow-up (rounds 4–5)
+
+Both voters in rounds 4 and 5 raised the same open objection: the `describe_resource` handler's resource-name gate had been widened from `DNS_1123_RE` to also admit `^[-a-z0-9]+$`. Spec §5 puts name validation regexes out of scope, the widening applied to every resource kind rather than just pods, and it changed unmatched hyphen-edge inputs such as `nope-` from today's `VALIDATION_ERROR` to `K8S_ERROR`, contradicting outcome 3 / A3 ("behaves as today"). No test or acceptance criterion required it, so reverting it changes nothing the spec asks for.
+
+Fix, as instructed: `src/tools/resources.ts` restores `if (name && !DNS_1123_RE.test(name))` and the six-line comment justifying the widening is deleted. The handler now validates names exactly as it did before this change, for all kinds. Nothing else in the implementation moved: `resolvePod` remains the plain exact-then-prefix helper of §3, `get_pod_logs` keeps its own unchanged `DNS_1123_RE` fall-through gate, and the pod case still reads `resolved?.name ?? name`.
+
+Consequences of the revert, re-verified against the real handlers with the three K8s API methods stubbed:
+
+- Outcome 3 / A3 restored: `describe immich/nope-`, `immich/zzz-`, `monitoring/kube-prometheus-kube-state-metrics-` and `immich/-x` → `VALIDATION_ERROR` with no `listNamespacedPod`/`readNamespacedPod` call, as on the base tree.
+- `get_pod_logs` is untouched by the revert and keeps the hyphen-edge prefix behaviour: `immich-server-` → `immich-server-78fd555df4-82rsz` with `matches: 2`; unmatched `nope-` → `NOT_FOUND`; `Foo` and `foo.bar` → `NOT_FOUND` (outcome 6 / A6).
+- Spec §11's describe checks use DNS-1123 names (`kube-prometheus-kube-state-metrics`, `immich-server`, `server-78fd`, `web`, `nope`), so the tightened gate leaves every one of them passing. Hyphen-edge inputs (`nope-`, `kube-prometheus-kube-state-metrics-`, `-x`, `web-`) → `VALIDATION_ERROR` with no `listNamespacedPod`/`readNamespacedPod` call, as on the base tree; other kinds still make no list call (`describe deployment/immich` → `readNamespacedDeployment("immich")`).
+
+Re-run evidence after the revert: `verify.sh` → all 14 checks PASS, exit 0; `npx vitest run` → 15 files, 424 tests passed; `npx tsc --noEmit` and `npx eslint src/tools/resources.ts` clean. This section supersedes the round-3 paragraph's justification of the widened gate and the spot-check sentence above that described hyphen-edge describe inputs reaching `readNamespacedPod`; both describe the earlier tree.
+
 ## Unverifiable / assumptions
 
 - Behaviour against a real cluster is unverifiable here (no cluster); the stubbed-API checks in `verify.sh` and mocked unit tests are the proof, per spec §11.
