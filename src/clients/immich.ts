@@ -4,7 +4,7 @@ import type { ClientEnv } from '../utils/client-env.js';
 // check (src/roles.ts) enforces the groups of the clients the active roles use.
 export const ENV: ClientEnv = { required: [['IMMICH_API_KEY']], optional: ['IMMICH_URL'] };
 
-const IMMICH_URL = process.env.IMMICH_URL || 'http://immich-server.immich.svc.cluster.local:3001';
+const IMMICH_URL = process.env.IMMICH_URL || 'http://immich-server.immich.svc.cluster.local:2283';
 const IMMICH_API_KEY = process.env.IMMICH_API_KEY;
 
 interface ServerStats {
@@ -57,15 +57,15 @@ async function immichFetch<T>(path: string): Promise<T> {
 }
 
 export async function getServerStats(): Promise<ServerStats> {
-  return immichFetch<ServerStats>('/server-info/statistics');
+  return immichFetch<ServerStats>('/server/statistics');
 }
 
 export async function getServerInfo(): Promise<ServerInfo> {
-  return immichFetch<ServerInfo>('/server-info/storage');
+  return immichFetch<ServerInfo>('/server/storage');
 }
 
 export async function getServerVersion(): Promise<ServerVersion> {
-  return immichFetch<ServerVersion>('/server-info/version');
+  return immichFetch<ServerVersion>('/server/version');
 }
 
 export interface ImmichStats {
