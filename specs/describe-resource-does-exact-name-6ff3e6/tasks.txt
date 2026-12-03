@@ -1,0 +1,4 @@
+T1: Add `resolvePod(namespace, input)` (exact name first, else prefix; returns `{ name, matches }` or null) to src/clients/kubernetes.ts, built on the existing `listPods`.
+T2: Make `get_pod_logs` in src/tools/logs.ts resolve through `resolvePod` and add `matchedPod` and `matches` to its success response; keep every other field and error path as today.
+T3: Make `describe_resource` for `kind: pod` with a name in src/tools/resources.ts resolve the name through `resolvePod` before `readNamespacedPod`.
+T4: Add src/__tests__/pod-name-match.test.ts covering the behaviours in spec.md §11 (exact-then-prefix describe, matchedPod/matches in logs, NOT_FOUND for unmatched non-DNS input).

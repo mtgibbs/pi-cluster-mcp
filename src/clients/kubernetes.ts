@@ -60,6 +60,28 @@ export async function listPods(namespace?: string): Promise<k8s.V1Pod[]> {
   return response.body.items;
 }
 
+/**
+ * Resolve a user-supplied pod name that may be a prefix: an exact name wins, otherwise the
+ * first pod (in list order) whose name starts with `input`. Returns how many pods matched,
+ * or null when nothing matched.
+ *
+ * A name this helper returns is a pod name read back from the cluster. A null result carries
+ * no information about `input`: callers that fall through and use it as given apply their own
+ * validation first, as `get_pod_logs` and `describe_resource` each do.
+ */
+export async function resolvePod(namespace: string, input: string): Promise<{ name: string; matches: number } | null> {
+  const pods = await listPods(namespace);
+  const names = pods.map((pod) => pod.metadata?.name).filter((name): name is string => Boolean(name));
+
+  if (names.includes(input)) {
+    return { name: input, matches: 1 };
+  }
+
+  const prefixMatches = names.filter((name) => name.startsWith(input));
+  if (prefixMatches.length === 0) return null;
+  return { name: prefixMatches[0], matches: prefixMatches.length };
+}
+
 export async function listNodes(): Promise<k8s.V1Node[]> {
   const api = getCoreApi();
   const response = await api.listNode();

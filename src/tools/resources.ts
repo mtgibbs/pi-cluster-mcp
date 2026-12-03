@@ -1,5 +1,5 @@
 import type { Tool } from './index.js';
-import { getCoreApi, getAppsApi } from '../clients/kubernetes.js';
+import { getCoreApi, getAppsApi, resolvePod } from '../clients/kubernetes.js';
 import { validationError, k8sError } from '../utils/errors.js';
 import * as k8s from '@kubernetes/client-node';
 
@@ -275,7 +275,11 @@ async function getResourceDetail(kind: ResourceKind, namespace: string, name: st
       };
     }
     case 'pod': {
-      const resp = await coreApi.readNamespacedPod(name, namespace);
+      // Accept a pod-name prefix, the same way get_pod_logs does; exact names win. The name that
+      // reaches readNamespacedPod is either a pod name read back from the cluster or the caller's
+      // input, which the handler's unchanged DNS-1123 name gate has already accepted.
+      const resolved = await resolvePod(namespace, name);
+      const resp = await coreApi.readNamespacedPod(resolved?.name ?? name, namespace);
       const p = resp.body;
       return {
         kind,
@@ -365,7 +369,7 @@ const describeResource: Tool = {
     if (!DNS_1123_RE.test(namespace)) {
       return validationError('Invalid namespace. Must match DNS-1123 format (lowercase alphanumeric and hyphens)');
     }
-    if (name && !DNS_1123_RE.test(name) && !/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(name)) {
+    if (name && !DNS_1123_RE.test(name)) {
       return validationError('Invalid resource name. Must match DNS-1123 format (lowercase alphanumeric and hyphens)');
     }
 

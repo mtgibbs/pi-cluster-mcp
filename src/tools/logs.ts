@@ -1,5 +1,5 @@
 import type { Tool } from './index.js';
-import { readPodLog, listPods } from '../clients/kubernetes.js';
+import { readPodLog, resolvePod } from '../clients/kubernetes.js';
 import { validationError, k8sError, notFoundError } from '../utils/errors.js';
 
 const DNS_1123_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
@@ -65,27 +65,19 @@ const getPodLogs: Tool = {
     try {
       // Find the pod — support prefix matching
       let podName = podInput;
+      let matches = 0;
 
-      if (!DNS_1123_RE.test(podInput)) {
-        // Try prefix match if it doesn't look like an exact pod name
-        const pods = await listPods(namespace);
-        const match = pods.find((p) => p.metadata?.name?.startsWith(podInput));
-        if (!match || !match.metadata?.name) {
-          return notFoundError(`Pod matching '${podInput}' in namespace '${namespace}'`);
-        }
-        podName = match.metadata.name;
-      } else {
-        // Even for valid names, check if it's a prefix
-        const pods = await listPods(namespace);
-        const exact = pods.find((p) => p.metadata?.name === podInput);
-        if (!exact) {
-          const prefix = pods.find((p) => p.metadata?.name?.startsWith(podInput));
-          if (prefix?.metadata?.name) {
-            podName = prefix.metadata.name;
-          }
-          // If neither found, try anyway — the K8s API will return a clear error
-        }
+      const resolved = await resolvePod(namespace, podInput);
+      if (resolved) {
+        podName = resolved.name;
+        matches = resolved.matches;
+      } else if (!DNS_1123_RE.test(podInput)) {
+        return notFoundError(`Pod matching '${podInput}' in namespace '${namespace}'`);
       }
+      // If nothing matched and the input is a valid pod name, try it as given — the K8s API
+      // will return a clear error. An input that is not a DNS-1123 name returned no match above
+      // and is answered with NOT_FOUND here, so only a well-formed name reaches the log sink
+      // unlisted, exactly as before the resolution moved into resolvePod.
 
       const logText = await readPodLog(namespace, podName, {
         container,
@@ -107,6 +99,8 @@ const getPodLogs: Tool = {
       return {
         namespace,
         pod: podName,
+        matchedPod: podName,
+        matches,
         ...(container && { container }),
         ...(previous && { previous: true }),
         lineCount: logLines.length,
