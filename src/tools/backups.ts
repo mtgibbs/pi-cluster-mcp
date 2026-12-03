@@ -2,6 +2,7 @@ import type { Tool } from './index.js';
 import { getKubeConfig, getCoreApi } from '../clients/kubernetes.js';
 import { validationError, k8sError, notAllowedError, alreadyRunningError, notFoundError } from '../utils/errors.js';
 import * as k8s from '@kubernetes/client-node';
+import { podLogText } from '../utils/pod-log.js';
 
 const DNS_1123_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 
@@ -333,7 +334,7 @@ const getJobLogs: Tool = {
             return {
               pod: podName,
               phase: pod.status?.phase,
-              logs: logResp.body ?? '',
+              logs: podLogText(logResp.body),
             };
           } catch (err) {
             const msg = err instanceof Error ? err.message : 'Failed to read logs';

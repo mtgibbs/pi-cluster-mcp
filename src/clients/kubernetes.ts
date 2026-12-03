@@ -1,5 +1,6 @@
 import * as k8s from '@kubernetes/client-node';
 import { PassThrough } from 'stream';
+import { podLogText } from '../utils/pod-log.js';
 
 let coreApi: k8s.CoreV1Api;
 let appsApi: k8s.AppsV1Api;
@@ -315,6 +316,6 @@ export async function readPodLog(
     options.sinceSeconds,
     options.tailLines
   );
-  // response.body can be undefined/null for empty logs
-  return response.body ?? '';
+  // Empty logs arrive as undefined/null; a log that is one JSON value arrives parsed (see podLogText).
+  return podLogText(response.body);
 }
