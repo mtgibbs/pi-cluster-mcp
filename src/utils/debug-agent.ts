@@ -1,4 +1,5 @@
-import { getReadyPodOnNode, execInPod } from '../clients/kubernetes.js';
+import { getReadyPodOnNode } from '../clients/kubernetes.js';
+import { execInPod } from '../clients/kubernetes-exec.js';
 
 const DEBUG_AGENT_NAMESPACE = 'mcp-homelab';
 const DEBUG_AGENT_LABEL = 'app.kubernetes.io/name=mcp-debug-agent';

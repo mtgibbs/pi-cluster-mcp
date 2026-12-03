@@ -44,9 +44,11 @@ homelab-mcp/
 ├── src/
 │   ├── index.ts                 # Entry point, transport setup
 │   ├── server.ts                # MCP server definition
+│   ├── roles.ts                 # Role → clients → env; startup env check
 │   ├── auth.ts                  # API key validation middleware
 │   ├── clients/
 │   │   ├── kubernetes.ts        # K8s client wrapper
+│   │   ├── kubernetes-exec.ts   # pods/exec (network-debug role only)
 │   │   ├── synology.ts          # SSH client for NAS
 │   │   ├── bazarr.ts            # Bazarr subtitle API client
 │   │   ├── sonarr.ts            # Sonarr v3 API client

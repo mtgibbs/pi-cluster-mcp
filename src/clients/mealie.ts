@@ -1,3 +1,9 @@
+import type { ClientEnv } from '../utils/client-env.js';
+
+// Env vars this client reads. A required group is satisfied by any one of its names; the startup
+// check (src/roles.ts) enforces the groups of the clients the active roles use.
+export const ENV: ClientEnv = { required: [['MEALIE_API_TOKEN']], optional: ['MEALIE_URL', 'MEALIE_PUBLIC_URL', 'MEALIE_GROUP_SLUG'] };
+
 // Mealie API client
 // API docs: https://docs.mealie.io/api/redoc/ (endpoints verified against v3.20.1 source)
 

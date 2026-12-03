@@ -1,3 +1,9 @@
+import type { ClientEnv } from '../utils/client-env.js';
+
+// Env vars this client reads. A required group is satisfied by any one of its names; the startup
+// check (src/roles.ts) enforces the groups of the clients the active roles use.
+export const ENV: ClientEnv = { required: [['IMMICH_API_KEY']], optional: ['IMMICH_URL'] };
+
 const IMMICH_URL = process.env.IMMICH_URL || 'http://immich-server.immich.svc.cluster.local:3001';
 const IMMICH_API_KEY = process.env.IMMICH_API_KEY;
 

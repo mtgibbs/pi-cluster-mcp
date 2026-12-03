@@ -1,3 +1,9 @@
+import type { ClientEnv } from '../utils/client-env.js';
+
+// Env vars this client reads. A required group is satisfied by any one of its names; the startup
+// check (src/roles.ts) enforces the groups of the clients the active roles use.
+export const ENV: ClientEnv = { required: [['PIHOLE_API_TOKEN', 'PIHOLE_PASSWORD']], optional: ['PIHOLE_URL'] };
+
 // Pi-hole v6 API client
 // Docs: http://pi.hole/api/docs (self-hosted on each Pi-hole instance)
 
