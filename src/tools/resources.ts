@@ -1,5 +1,5 @@
 import type { Tool } from './index.js';
-import { getCoreApi, getAppsApi, resolvePod } from '../clients/kubernetes.js';
+import { getCoreApi, getAppsApi, resolvePod, isPodNameValidationError } from '../clients/kubernetes.js';
 import { validationError, k8sError } from '../utils/errors.js';
 import * as k8s from '@kubernetes/client-node';
 
@@ -275,7 +275,10 @@ async function getResourceDetail(kind: ResourceKind, namespace: string, name: st
       };
     }
     case 'pod': {
-      // Accept a pod-name prefix, the same way get_pod_logs does; exact names win.
+      // Accept a pod-name prefix, the same way get_pod_logs does; exact names win. resolvePod
+      // validates namespace and name first (throwing before any Kubernetes call), and a name
+      // it returns was read back from the cluster — so what reaches readNamespacedPod is
+      // either cluster-sourced or already gated, matching logs.ts's fallback.
       const resolved = await resolvePod(namespace, name);
       const resp = await coreApi.readNamespacedPod(resolved?.name ?? name, namespace);
       const p = resp.body;
@@ -377,6 +380,11 @@ const describeResource: Tool = {
       }
       return await listResources(kind as ResourceKind, namespace);
     } catch (error) {
+      // resolvePod rejects unsafe input before it can reach the k8s sink; report that as a
+      // validation failure rather than masking it as a cluster error.
+      if (isPodNameValidationError(error)) {
+        return validationError(error.message);
+      }
       return k8sError(error);
     }
   },

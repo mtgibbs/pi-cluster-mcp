@@ -1,5 +1,5 @@
 import type { Tool } from './index.js';
-import { readPodLog, resolvePod } from '../clients/kubernetes.js';
+import { readPodLog, resolvePod, isPodNameValidationError } from '../clients/kubernetes.js';
 import { validationError, k8sError, notFoundError } from '../utils/errors.js';
 
 const DNS_1123_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
@@ -74,8 +74,9 @@ const getPodLogs: Tool = {
       } else if (!DNS_1123_RE.test(podInput)) {
         return notFoundError(`Pod matching '${podInput}' in namespace '${namespace}'`);
       }
-      // If nothing matched and the input is a valid name, try anyway — the K8s API will
-      // return a clear error.
+      // If nothing matched and the input is a valid pod name, try it as given — the K8s API
+      // will return a clear error. resolvePod has already rejected anything that is neither
+      // a DNS-1123 name nor a prefix of one, so only such a name reaches the log sink.
 
       const logText = await readPodLog(namespace, podName, {
         container,
@@ -106,6 +107,11 @@ const getPodLogs: Tool = {
         logs: output,
       };
     } catch (error) {
+      // resolvePod rejects unsafe input before it can reach the log sink; report that as a
+      // validation failure rather than masking it as a cluster error.
+      if (isPodNameValidationError(error)) {
+        return validationError(error.message);
+      }
       return k8sError(error);
     }
   },

@@ -60,12 +60,41 @@ export async function listPods(namespace?: string): Promise<k8s.V1Pod[]> {
   return response.body.items;
 }
 
+// The strict form, also enforced by every tool handler before it reaches this module.
+const DNS_1123_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
+
+// Pod names are DNS-1123 labels, and a user-supplied *prefix* of one is too: the only
+// characters a prefix can add over a full name are leading/trailing hyphens. The class is a
+// strict subset of `[a-z0-9-]`, so no path separator, whitespace, or shell metacharacter can
+// reach a namespaced API call through it, and `listNamespacedPod` / `readNamespacedPod` /
+// `readNamespacedPodLog` are each reached with at most one such value as a path component.
+const POD_NAME_OR_PREFIX_RE = /^[-a-z0-9]+$/;
+
+class PodNameValidationError extends Error {}
+
+/** True when resolvePod rejected an input before it could reach a Kubernetes sink. */
+export function isPodNameValidationError(error: unknown): error is Error {
+  return error instanceof PodNameValidationError;
+}
+
 /**
- * Resolve a pod name that may be a prefix: an exact name wins, otherwise the first pod
- * (in list order) whose name starts with `input`. Returns how many pods matched, or null
- * when nothing matched.
+ * Resolve a user-supplied pod name that may be a prefix: an exact name wins, otherwise the
+ * first pod (in list order) whose name starts with `input`. Returns how many pods matched,
+ * or null when nothing matched.
+ *
+ * Both arguments are validated here, before the Kubernetes list sink: the namespace must be
+ * a strict DNS-1123 label and the input must be a DNS-1123 name or a prefix of one. A name
+ * this helper returns is a pod name read back from the cluster, so callers that pass it on
+ * to `readNamespacedPod` / `readNamespacedPodLog` hand over a cluster-sourced value.
  */
 export async function resolvePod(namespace: string, input: string): Promise<{ name: string; matches: number } | null> {
+  if (!DNS_1123_RE.test(namespace)) {
+    throw new PodNameValidationError('Invalid namespace. Must match DNS-1123 format (lowercase alphanumeric and hyphens)');
+  }
+  if (!POD_NAME_OR_PREFIX_RE.test(input)) {
+    throw new PodNameValidationError('Invalid pod name. Must be a DNS-1123 pod name or a prefix of one (lowercase alphanumeric and hyphens)');
+  }
+
   const pods = await listPods(namespace);
   const names = pods.map((pod) => pod.metadata?.name).filter((name): name is string => Boolean(name));
 
