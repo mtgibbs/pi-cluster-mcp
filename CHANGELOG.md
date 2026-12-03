@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/mtgibbs/pi-cluster-mcp/compare/homelab-mcp-v0.2.3...homelab-mcp-v0.2.4) (2026-12-03)
+
+
+### Features
+
+* per-role client boundaries and startup env check (role split step 2) ([#66](https://github.com/mtgibbs/pi-cluster-mcp/issues/66)) ([65cede6](https://github.com/mtgibbs/pi-cluster-mcp/commit/65cede6aa48abf109a8070119d8e56e49376685f))
+
 ## [0.2.3](https://github.com/mtgibbs/pi-cluster-mcp/compare/homelab-mcp-v0.2.2...homelab-mcp-v0.2.3) (2026-12-03)
 
 
