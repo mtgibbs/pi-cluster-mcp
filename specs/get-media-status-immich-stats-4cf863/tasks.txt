@@ -1,0 +1,2 @@
+T1: In src/clients/immich.ts, change the default IMMICH_URL port from 3001 to 2283 and the three request paths from /server-info/{statistics,storage,version} to /server/{statistics,storage,version}.
+T2: Add src/__tests__/immich.test.ts with global fetch mocked, covering the default URL, the IMMICH_URL override, the x-api-key header, the returned ImmichStats, and a 404 surfacing as an error.
