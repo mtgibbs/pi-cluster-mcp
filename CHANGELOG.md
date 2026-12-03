@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/mtgibbs/pi-cluster-mcp/compare/homelab-mcp-v0.2.2...homelab-mcp-v0.2.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **logs:** return pod logs as text when the log is one JSON value ([#67](https://github.com/mtgibbs/pi-cluster-mcp/issues/67)) ([5ffb95d](https://github.com/mtgibbs/pi-cluster-mcp/commit/5ffb95d242e1db9b352cbd710e5b650cca9b215f))
+
 ## [0.2.2](https://github.com/mtgibbs/pi-cluster-mcp/compare/homelab-mcp-v0.2.1...homelab-mcp-v0.2.2) (2026-12-02)
 
 
