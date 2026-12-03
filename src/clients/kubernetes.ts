@@ -60,6 +60,24 @@ export async function listPods(namespace?: string): Promise<k8s.V1Pod[]> {
   return response.body.items;
 }
 
+/**
+ * Resolve a pod name that may be a prefix: an exact name wins, otherwise the first pod
+ * (in list order) whose name starts with `input`. Returns how many pods matched, or null
+ * when nothing matched.
+ */
+export async function resolvePod(namespace: string, input: string): Promise<{ name: string; matches: number } | null> {
+  const pods = await listPods(namespace);
+  const names = pods.map((pod) => pod.metadata?.name).filter((name): name is string => Boolean(name));
+
+  if (names.includes(input)) {
+    return { name: input, matches: 1 };
+  }
+
+  const prefixMatches = names.filter((name) => name.startsWith(input));
+  if (prefixMatches.length === 0) return null;
+  return { name: prefixMatches[0], matches: prefixMatches.length };
+}
+
 export async function listNodes(): Promise<k8s.V1Node[]> {
   const api = getCoreApi();
   const response = await api.listNode();

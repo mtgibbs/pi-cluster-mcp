@@ -1,5 +1,5 @@
 import type { Tool } from './index.js';
-import { getCoreApi, getAppsApi } from '../clients/kubernetes.js';
+import { getCoreApi, getAppsApi, resolvePod } from '../clients/kubernetes.js';
 import { validationError, k8sError } from '../utils/errors.js';
 import * as k8s from '@kubernetes/client-node';
 
@@ -275,7 +275,9 @@ async function getResourceDetail(kind: ResourceKind, namespace: string, name: st
       };
     }
     case 'pod': {
-      const resp = await coreApi.readNamespacedPod(name, namespace);
+      // Accept a pod-name prefix, the same way get_pod_logs does; exact names win.
+      const resolved = await resolvePod(namespace, name);
+      const resp = await coreApi.readNamespacedPod(resolved?.name ?? name, namespace);
       const p = resp.body;
       return {
         kind,
