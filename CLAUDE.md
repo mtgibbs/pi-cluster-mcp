@@ -50,6 +50,7 @@ homelab-mcp/
 │   │   ├── kubernetes.ts        # K8s client wrapper
 │   │   ├── kubernetes-exec.ts   # pods/exec (network-debug role only)
 │   │   ├── synology.ts          # SSH client for NAS
+│   │   ├── prometheus.ts        # Prometheus/Alertmanager HTTP client (read-only, in-cluster)
 │   │   ├── bazarr.ts            # Bazarr subtitle API client
 │   │   ├── sonarr.ts            # Sonarr v3 API client
 │   │   ├── radarr.ts            # Radarr v3 API client
@@ -67,6 +68,7 @@ homelab-mcp/
 │   │   ├── media.ts             # get_media_status, fix_jellyfin_metadata
 │   │   ├── networking.ts        # get_node_networking, get_iptables_rules, etc.
 │   │   ├── logs.ts              # get_pod_logs
+│   │   ├── prometheus.ts        # prometheus_query, get_firing_alerts
 │   │   ├── storage.ts           # get_pvcs
 │   │   ├── resources.ts         # describe_resource
 │   │   ├── bazarr.ts            # Bazarr subtitle tools
@@ -261,6 +263,8 @@ the scope, so a read-only key on a `media` server sees only media's read-only to
 | `get_sabnzbd_queue` | media | SABnzbd download queue | Active downloads with speed, ETA, priority |
 | `get_sabnzbd_history` | media | SABnzbd download history | Completed and failed downloads |
 | `get_quality_profile` | media | Sonarr/Radarr profiles | Quality levels and allowed qualities |
+| `prometheus_query` | cluster-ops | Run one PromQL query | Parsed instant/range result, capped with truncation stats |
+| `get_firing_alerts` | cluster-ops | Firing alerts in one call | Alerts grouped by name with counts, namespaces, severity, start times; Prometheus fallback when Alertmanager is down |
 | `get_mealie_status` | household | Mealie health | Pod status, API reachability, recipe count |
 | `search_mealie_recipes` | household | Mealie recipe search | Recipes matching a query |
 | `get_mealie_recipe` | household | Mealie recipe detail | One recipe with ingredients, instructions and link |

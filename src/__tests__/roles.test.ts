@@ -15,7 +15,7 @@ const ROLE_TABLE: Record<Role, string[]> = {
     'get_cluster_health', 'restart_deployment', 'describe_resource', 'get_pod_logs',
     'get_flux_status', 'reconcile_flux', 'get_certificate_status', 'get_secrets_status',
     'refresh_secret', 'get_ingress_status', 'get_pvcs', 'get_backup_status', 'trigger_backup',
-    'get_cronjob_details', 'get_job_logs',
+    'get_cronjob_details', 'get_job_logs', 'prometheus_query', 'get_firing_alerts',
   ],
   'network-debug': [
     'get_node_networking', 'get_iptables_rules', 'get_conntrack_entries', 'curl_ingress',
@@ -52,8 +52,8 @@ const text = (result: Awaited<ReturnType<typeof handleToolCall>>): string => res
 describe('tool roles', () => {
   it('pins every tool to its role from the design table', () => {
     expect(sorted(Object.keys(ROLE_TABLE) as Role[])).toEqual(sorted([...ROLES]));
-    expect(ALL_TOOLS.length).toBe(50);
-    expect(new Set(ALL_TOOLS).size).toBe(50);
+    expect(ALL_TOOLS.length).toBe(52);
+    expect(new Set(ALL_TOOLS).size).toBe(52);
     expect(namesOf(tools)).toEqual(sorted(ALL_TOOLS));
     for (const [role, toolNames] of Object.entries(ROLE_TABLE)) {
       expect(namesOf(tools.filter((t) => t.role === role))).toEqual(sorted(toolNames));
@@ -68,12 +68,12 @@ describe('tool roles', () => {
     process.env = { ...saved };
   });
 
-  it('lists all 50 tools when MCP_ROLES is unset', () => {
+  it('lists all 52 tools when MCP_ROLES is unset', () => {
     expect(namesOf(toolsForScope('full'))).toEqual(sorted(ALL_TOOLS));
     expect(namesOf(toolsForScope('full', parseRoles(undefined)))).toEqual(sorted(ALL_TOOLS));
     expect(namesOf(toolsForScope('full', parseRoles('')))).toEqual(sorted(ALL_TOOLS));
     expect(namesOf(toolsForScope('full', parseRoles(' ')))).toEqual(sorted(ALL_TOOLS));
-    expect(toolsForScope('readonly')).toHaveLength(35);
+    expect(toolsForScope('readonly')).toHaveLength(37);
   });
 
   it('lists only read-only media tools for MCP_ROLES=media with the readonly scope', () => {

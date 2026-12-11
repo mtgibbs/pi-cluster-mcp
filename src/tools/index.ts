@@ -18,6 +18,7 @@ import { radarrTools } from './radarr.js';
 import { sabnzbdTools } from './sabnzbd.js';
 import { arrSharedTools } from './arr-shared.js';
 import { mealieTools } from './mealie.js';
+import { prometheusTools } from './prometheus.js';
 
 // One of the four roles in docs/design/role-split.md §2. Every tool belongs to exactly one.
 export type Role = 'cluster-ops' | 'network-debug' | 'media' | 'household';
@@ -61,6 +62,7 @@ export const tools: Tool[] = [
   ...sabnzbdTools,
   ...arrSharedTools,
   ...mealieTools,
+  ...prometheusTools,
 ];
 
 const toolMap = new Map(tools.map((t) => [t.name, t]));

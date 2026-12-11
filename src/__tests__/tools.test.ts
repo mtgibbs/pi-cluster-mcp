@@ -68,10 +68,13 @@ describe('tool registry', () => {
     expect(toolNames).toContain('get_mealie_recipe');
     expect(toolNames).toContain('import_mealie_recipe_url');
     expect(toolNames).toContain('parse_mealie_recipe_ingredients');
+    // Prometheus tools
+    expect(toolNames).toContain('prometheus_query');
+    expect(toolNames).toContain('get_firing_alerts');
   });
 
   it('has the expected total tool count', () => {
-    expect(tools).toHaveLength(50);
+    expect(tools).toHaveLength(52);
   });
 
   it('has no duplicate tool names', () => {

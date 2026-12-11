@@ -12,6 +12,7 @@ import { ENV as kubernetes } from './clients/kubernetes.js';
 import { ENV as kubernetesExec } from './clients/kubernetes-exec.js';
 import { ENV as mealie } from './clients/mealie.js';
 import { ENV as pihole } from './clients/pihole.js';
+import { ENV as prometheus } from './clients/prometheus.js';
 import { ENV as radarr } from './clients/radarr.js';
 import { ENV as sabnzbd } from './clients/sabnzbd.js';
 import { ENV as sonarr } from './clients/sonarr.js';
@@ -26,6 +27,7 @@ export const CLIENT_ENV = {
   'kubernetes-exec': kubernetesExec,
   mealie,
   pihole,
+  prometheus,
   radarr,
   sabnzbd,
   sonarr,
@@ -35,7 +37,7 @@ export const CLIENT_ENV = {
 export type ClientName = keyof typeof CLIENT_ENV;
 
 export const ROLE_CLIENTS: Record<Role, readonly ClientName[]> = {
-  'cluster-ops': ['kubernetes'],
+  'cluster-ops': ['kubernetes', 'prometheus'],
   'network-debug': ['kubernetes', 'kubernetes-exec', 'pihole'],
   media: ['bazarr', 'immich', 'jellyfin', 'kubernetes', 'radarr', 'sabnzbd', 'sonarr', 'synology'],
   household: ['mealie'],
